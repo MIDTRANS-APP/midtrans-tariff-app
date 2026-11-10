@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
@@ -8,17 +6,17 @@ import '../data/mira_client.dart';
 import 'motion.dart';
 import 'theme.dart';
 
-/// Name, WhatsApp or mobile with its country, and an optional email: the one contact
-/// step of MIRA's web chat, drawn in the app's design.
-@visibleForTesting
-String? deviceCountryForTest;
-
+/// The visitor's details before the chat, every field required (owner 2026-11-10): name,
+/// phone and WhatsApp (each with its country, the UAE first, changeable), and email.
 class ContactCard extends StatefulWidget {
-  const ContactCard({super.key, required this.initial, required this.busy, required this.onDone, this.submitLabel});
+  const ContactCard({super.key, required this.initial, required this.busy, required this.onDone, this.extra, this.submitLabel});
 
-  /// The button's words (the news popup's own; MIRA's «إرسال الطلب» otherwise).
+  /// The button's words (the news popup's own; «متابعة» otherwise).
   final String? submitLabel;
   final MiraLead? initial;
+
+  /// Shown above the button (the news popup puts its choices here).
+  final Widget? extra;
   final bool busy;
   final ValueChanged<MiraLead> onDone;
 
@@ -26,77 +24,80 @@ class ContactCard extends StatefulWidget {
   State<ContactCard> createState() => _ContactCardState();
 }
 
-class _ContactCardState extends State<ContactCard> {
-  late final _name = TextEditingController(text: widget.initial?.name ?? '');
-  late final _phone = TextEditingController();
-  late final _email = TextEditingController(text: widget.initial?.email ?? '');
-  String? _country;
-  String? _error;
+/// The country both numbers start on in the Syrian app (the GCC app starts on the UAE;
+/// owner 2026-11-10).
+const _defaultCountry = 'SY';
 
-  @override
-  void initState() {
-    super.initState();
-    // a known international number keeps its country; otherwise Syria, as the website's fallback
-    final raw = (widget.initial?.phone ?? '').replaceAll(RegExp(r'[^\d+]'), '');
+class _Number {
+  _Number(String international, String? knownCountry) {
+    final raw = international.replaceAll(RegExp(r'[^\d+]'), '');
     if (raw.startsWith('+') || raw.startsWith('00')) {
       final digits = raw.replaceFirst(RegExp(r'^(\+|00)'), '');
       final match = (dialCodes.toList()..sort((a, b) => b.dial.length.compareTo(a.dial.length)))
           .where((c) => digits.startsWith(c.dial))
           .firstOrNull;
       if (match != null) {
-        _country = widget.initial?.country.isNotEmpty == true ? widget.initial!.country : match.code;
-        _phone.text = digits.substring(match.dial.length);
-      } else {
-        _phone.text = digits;
+        country = knownCountry?.isNotEmpty == true ? knownCountry! : match.code;
+        text.text = digits.substring(match.dial.length);
+        return;
       }
+      text.text = digits;
     } else {
-      _phone.text = raw;
+      text.text = raw;
     }
-    _country ??= _deviceCountry() ?? 'SY';
   }
+  String country = _defaultCountry;
+  final text = TextEditingController();
 
-  /// The phone's region (ar_AE → AE), as the website takes the visitor's country from
-  /// where they browse; Syria when the region is unknown, as the website does.
-  static String? _deviceCountry() {
-    if (deviceCountryForTest != null) return deviceCountryForTest;
-    try {
-      final m = RegExp(r'[_-]([A-Z]{2})\b').firstMatch(Platform.localeName);
-      final cc = m?.group(1);
-      return dialCodes.any((c) => c.code == cc) ? cc : null;
-    } catch (_) {
-      return null;
-    }
+  /// The number as +dial digits, or null when too short.
+  String? international() {
+    final meta = dialCodes.where((c) => c.code == country).firstOrNull;
+    final digits = _ContactCardState.asciiDigitsOnly(text.text);
+    if (meta == null || digits.length < 6) return null;
+    final local = digits.replaceFirst(RegExp('^${meta.dial}'), '').replaceFirst(RegExp(r'^0+'), '');
+    return local.length < 6 ? null : '+${meta.dial}$local';
   }
+}
+
+class _ContactCardState extends State<ContactCard> {
+  late final _name = TextEditingController(text: widget.initial?.name ?? '');
+  late final _email = TextEditingController(text: widget.initial?.email ?? '');
+  late final _phone = _Number(widget.initial?.phone ?? '', widget.initial?.country);
+  late final _whatsapp = _Number(widget.initial?.whatsapp ?? '', null);
+  bool _same = false;
+  String? _error;
 
   @override
   void dispose() {
     _name.dispose();
-    _phone.dispose();
     _email.dispose();
+    _phone.text.dispose();
+    _whatsapp.text.dispose();
     super.dispose();
   }
 
   void _submit() {
     final s = AppScope.of(context).s;
     final name = _name.text.replaceAll(RegExp(r'\s+'), ' ').trim();
-    final meta = dialCodes.where((c) => c.code == _country).firstOrNull;
-    final digits = asciiDigitsOnly(_phone.text);
+    final phone = _phone.international();
+    final whatsapp = _same ? phone : _whatsapp.international();
     final email = _email.text.trim();
     String? err;
     if (name.length < 2) {
       err = s.contactNoName;
-    } else if (meta == null) {
-      err = s.contactNoCountry;
-    } else if (digits.length < 6) {
+    } else if (phone == null) {
       err = s.contactBadPhone;
-    } else if (email.isNotEmpty && !RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]+$').hasMatch(email)) {
+    } else if (whatsapp == null) {
+      err = s.contactBadWhatsApp;
+    } else if (email.isEmpty) {
+      err = s.contactNoEmail;
+    } else if (!RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]+$').hasMatch(email)) {
       err = s.contactBadEmail;
     }
     setState(() => _error = err);
     if (err != null) return;
-    final local = digits.replaceFirst(RegExp('^${meta!.dial}'), '').replaceFirst(RegExp(r'^0+'), '');
     FocusScope.of(context).unfocus();
-    widget.onDone(MiraLead(name: name, phone: '+${meta.dial}$local', country: meta.code, email: email));
+    widget.onDone(MiraLead(name: name, phone: phone!, country: _phone.country, whatsapp: whatsapp!, email: email));
   }
 
   /// Arabic-Indic and Persian digits typed on an Arabic keyboard count as digits.
@@ -114,6 +115,34 @@ class _ContactCardState extends State<ContactCard> {
     return b.toString();
   }
 
+  Widget _numberRow(_Number n, String countryLabel, String numberLabel, InputDecoration Function(String) deco, bool ar) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: n.country,
+            isExpanded: true,
+            decoration: deco(countryLabel),
+            items: [
+              for (final c in dialCodes)
+                DropdownMenuItem(
+                  value: c.code,
+                  child: Text(ar ? '${c.ar}  \u2066+${c.dial}\u2069' : '${c.en} (+${c.dial})', overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: widget.busy ? null : (v) => setState(() => n.country = v ?? _defaultCountry),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: n.text,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            textInputAction: TextInputAction.next,
+            decoration: deco(numberLabel),
+            enabled: !widget.busy,
+          ),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -127,29 +156,26 @@ class _ContactCardState extends State<ContactCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         TextField(controller: _name, textInputAction: TextInputAction.next, decoration: deco(s.contactName), enabled: !widget.busy),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          initialValue: _country,
-          isExpanded: true,
-          decoration: deco(s.contactCountry),
-          items: [
-            for (final c in dialCodes)
-              DropdownMenuItem(
-                value: c.code,
-                child: Text(ar ? '${c.ar}  \u2066+${c.dial}\u2069' : '${c.en} (+${c.dial})', overflow: TextOverflow.ellipsis),
+        _numberRow(_phone, s.contactCountry, s.contactPhone, deco, ar),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.busy ? null : () => setState(() => _same = !_same),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(children: [
+              Checkbox(
+                value: _same,
+                activeColor: AppColors.gold,
+                onChanged: widget.busy ? null : (v) => setState(() => _same = v ?? false),
               ),
-          ],
-          onChanged: widget.busy ? null : (v) => setState(() => _country = v),
+              Expanded(child: Text(s.contactSame, style: const TextStyle(fontSize: 13))),
+            ]),
+          ),
         ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _phone,
-          keyboardType: TextInputType.phone,
-          textDirection: TextDirection.ltr,
-          textInputAction: TextInputAction.next,
-          decoration: deco(s.contactPhone),
-          enabled: !widget.busy,
-        ),
-        const SizedBox(height: 10),
+        if (!_same) ...[
+          _numberRow(_whatsapp, s.contactWhatsAppCountry, s.contactWhatsApp, deco, ar),
+          const SizedBox(height: 10),
+        ],
         TextField(
           controller: _email,
           keyboardType: TextInputType.emailAddress,
@@ -159,6 +185,7 @@ class _ContactCardState extends State<ContactCard> {
           decoration: deco(s.contactEmail),
           enabled: !widget.busy,
         ),
+        if (widget.extra != null) ...[const SizedBox(height: 10), widget.extra!],
         if (_error != null)
           Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: const TextStyle(color: AppColors.warn, fontSize: 12.5))),
         const SizedBox(height: 10),

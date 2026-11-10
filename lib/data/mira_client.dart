@@ -18,9 +18,13 @@ class MiraTurn {
 }
 
 class MiraReply {
-  const MiraReply(this.answer, {this.handoffSuggested = false, this.tag});
+  const MiraReply(this.answer, {this.handoffSuggested = false, this.tag, this.rfqPending = false});
   final String answer;
   final bool handoffSuggested;
+
+  /// MIRA has a quote ready that she did not send, because the visitor is not
+  /// registered yet (MIRA's server, owner 2026-11-10).
+  final bool rfqPending;
 
   /// 'personal_request' or 'priority' when MIRA's brain marks the question so.
   final String? tag;
@@ -29,18 +33,24 @@ class MiraReply {
 /// The visitor's contact details, asked once in MIRA's own words (as on chat.midtrans.org)
 /// and kept on the phone for the next request. Email is optional (owner 2026-10-25).
 class MiraLead {
-  const MiraLead({this.name = '', this.phone = '', this.country = '', this.email = '', this.company = '', this.visitorId = '', this.news = ''});
+  const MiraLead({this.name = '', this.phone = '', this.country = '', this.whatsapp = '', this.email = '', this.company = '', this.visitorId = '', this.news = ''});
   final String name;
-  final String phone; // international, +963…
+  final String phone; // international, +971…
   final String country; // ISO code of the phone's country
+  final String whatsapp; // international, +971…
   final String email;
   final String company;
   final String visitorId;
 
-  /// Periodic customs news the visitor asked for: 'sy' in this app (owner 2026-11-10).
+  /// Periodic customs news the visitor asked for: 'gcc', 'sy' or 'gcc,sy' (owner 2026-11-10).
   final String news;
 
-  bool get complete => name.isNotEmpty && phone.isNotEmpty;
+  /// In this app every field is required before talking to MIRA (owner 2026-11-10):
+  /// name, phone, WhatsApp and email.
+  bool get complete => name.isNotEmpty && phone.isNotEmpty && whatsapp.isNotEmpty && email.isNotEmpty;
+
+  /// The lines the Desk reads for this visitor.
+  String get summary => [name, phone, if (whatsapp.isNotEmpty) 'WhatsApp $whatsapp', if (email.isNotEmpty) email].join('\n');
 
   Map<String, String> get visitor => {
         if (name.isNotEmpty) 'name': name,
@@ -49,12 +59,13 @@ class MiraLead {
       };
 
   Map<String, String> toJson() =>
-      {'name': name, 'phone': phone, 'country': country, 'email': email, 'company': company, 'visitorId': visitorId, 'news': news};
+      {'name': name, 'phone': phone, 'country': country, 'whatsapp': whatsapp, 'email': email, 'company': company, 'visitorId': visitorId, 'news': news};
 
   static MiraLead fromJson(Map<String, dynamic> m) => MiraLead(
         name: '${m['name'] ?? ''}',
         phone: '${m['phone'] ?? ''}',
         country: '${m['country'] ?? ''}',
+        whatsapp: '${m['whatsapp'] ?? ''}',
         email: '${m['email'] ?? ''}',
         company: '${m['company'] ?? ''}',
         visitorId: '${m['visitorId'] ?? ''}',
@@ -62,10 +73,10 @@ class MiraLead {
       );
 
   MiraLead withVisitorId(String id) =>
-      MiraLead(name: name, phone: phone, country: country, email: email, company: company, visitorId: id, news: news);
+      MiraLead(name: name, phone: phone, country: country, whatsapp: whatsapp, email: email, company: company, visitorId: id, news: news);
 
   MiraLead withNews(String n) =>
-      MiraLead(name: name, phone: phone, country: country, email: email, company: company, visitorId: visitorId, news: n);
+      MiraLead(name: name, phone: phone, country: country, whatsapp: whatsapp, email: email, company: company, visitorId: visitorId, news: n);
 }
 
 /// The team's answer to a request: its number (MIR-…) when MIRA's server issued one.
@@ -135,7 +146,9 @@ class MiraClient {
               body: jsonEncode({
                 'visitor_id': lead.visitorId,
                 'name': lead.name,
-                'phone': lead.phone,
+                // the sheet has one phone column: the WhatsApp number, by which the team and
+                // the news reach the visitor (owner 2026-11-10); the other number goes in the Desk
+                'phone': lead.whatsapp.isNotEmpty ? lead.whatsapp : lead.phone,
                 'country': lead.country,
                 'email': lead.email,
                 'company': lead.company,
@@ -201,16 +214,20 @@ class MiraClient {
           MiraTurn('assistant', 'تمام، سأجيبك عن التعرفة الجمركية السورية والاستيراد والشحن إلى سوريا.'),
         ];
 
-  /// [tariffCode] (8 digits, no dots) makes MIRA answer from the Syrian tariff for that code.
+  /// [tariffCode] (12 digits, no dots) makes MIRA answer from the GCC tariff for that code.
   /// Throws on network or server failure; one retry, as the web chat does.
-  Future<MiraReply> ask(String message, {required String lang, List<MiraTurn> history = const [], String? tariffCode}) async {
+  /// [visitor]: the registered visitor (account or details given), or null for a guest,
+  /// whose quote MIRA's server then holds back instead of sending it to the team.
+  Future<MiraReply> ask(String message, {required String lang, List<MiraTurn> history = const [], String? tariffCode, MiraLead? visitor}) async {
     final recent = history.length > 4 ? history.sublist(history.length - 4) : history;
     final body = jsonEncode({
       'message': message,
       'lang': lang,
       'history': [for (final t in [..._context(lang), ...recent]) t.toJson()],
-      if (tariffCode != null) 'tariff_card': {'code': tariffCode, 'scope': 'syria', 'on_page': true},
+      if (tariffCode != null) 'tariff_card': {'code': tariffCode, 'scope': 'gcc', 'on_page': true},
       'session_id': await _session(),
+      'registered': visitor != null,
+      if (visitor != null) 'visitor': visitor.visitor,
     });
     Object? lastError;
     for (var attempt = 0; attempt < 2; attempt++) {
@@ -226,7 +243,7 @@ class MiraClient {
         final answer = data?['answer'] as String?;
         if (answer == null || answer.trim().isEmpty) throw Exception(json['error'] ?? 'no_answer');
         final tag = data?['personal_request'] != null ? 'personal_request' : (data?['priority'] != null ? 'priority' : null);
-        return MiraReply(answer.trim(), handoffSuggested: data?['handoff_suggested'] == true, tag: tag);
+        return MiraReply(answer.trim(), handoffSuggested: data?['handoff_suggested'] == true, tag: tag, rfqPending: data?['rfq_pending'] == true);
       } catch (e) {
         lastError = e;
       }
@@ -244,7 +261,9 @@ class MiraMirror {
   final MiraClient _client;
   final http.Client _http;
   final _queue = <Map<String, Object?>>[];
-  bool _released = false;
+  /// Nothing reaches the Desk before the visitor is registered (owner 2026-11-10); then
+  /// the whole conversation goes, the earlier lines first.
+  bool get _released => lead != null && lead!.complete;
   bool _sending = false;
   Timer? _timer;
   MiraLead? lead;
@@ -262,7 +281,6 @@ class MiraMirror {
       'meta': visitor ? const <String, Object?>{} : meta,
     });
     if (_queue.length > 200) _queue.removeRange(0, _queue.length - 200);
-    if (visitor || meta['staff_requested'] == true || meta['handoff_suggested'] == true) _released = true;
     _schedule();
   }
 
@@ -270,7 +288,6 @@ class MiraMirror {
   Future<void> reset() async {
     await flush();
     _queue.clear();
-    _released = false;
   }
 
   void _schedule() {

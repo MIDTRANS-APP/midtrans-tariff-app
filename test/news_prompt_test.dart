@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:midtrans_tariff/app_state.dart';
-import 'package:midtrans_tariff/ui/contact_card.dart';
 import 'package:midtrans_tariff/ui/news_prompt.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,7 +23,6 @@ void main() {
 
   testWidgets('the third code page suggests the Syrian news; registering keeps the details', (t) async {
     SharedPreferences.setMockInitialValues({});
-    deviceCountryForTest = 'SY';
     t.view.physicalSize = const Size(1206, 2622);
     t.view.devicePixelRatio = 3;
     final state = AppState();
@@ -40,7 +38,9 @@ void main() {
     await t.tap(find.text('سجّل بياناتي'));
     await t.pump();
     await t.enterText(find.widgetWithText(TextField, 'الاسم'), 'خالد');
-    await t.enterText(find.widgetWithText(TextField, 'رقم واتساب (مستحسن) أو موبايل'), '0930123456');
+    await t.enterText(find.widgetWithText(TextField, 'رقم الهاتف'), '0930123456');
+    await t.tap(find.text('رقم الواتساب هو نفسه رقم الهاتف'));
+    await t.enterText(find.widgetWithText(TextField, 'البريد الإلكتروني'), 'k@example.com');
     await t.pump();
     t.widget<FilledButton>(find.ancestor(of: find.text('سجّل بياناتي'), matching: find.byType(FilledButton))).onPressed!();
     await t.pump();
@@ -48,6 +48,7 @@ void main() {
     final saved = jsonDecode((await SharedPreferences.getInstance()).getString('mira_lead')!) as Map<String, dynamic>;
     expect(saved['news'], 'sy');
     expect(saved['phone'], '+963930123456');
+    expect(saved['whatsapp'], '+963930123456');
     expect(find.text('تم التسجيل. ستصلك أخبار التعرفة الجمركية السورية عبر واتساب أو البريد الإلكتروني.'), findsOneWidget);
     await t.pump(const Duration(seconds: 5));
   });

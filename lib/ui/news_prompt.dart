@@ -27,9 +27,9 @@ class NewsPrompt {
 
   static Future<void> itemOpened(BuildContext context) async {
     if (_showing) return;
-    // a signed-in visitor with the tariff newsletter already gets the news
-    final account = AppScope.of(context).account;
-    if (account.signedIn && account.profile.newsletter) return;
+    // a signed-in visitor gives nothing more: their account already has the details
+    // and its own tariff newsletter
+    if (AppScope.of(context).account.signedIn) return;
     final p = await SharedPreferences.getInstance();
     final n = (p.getInt(_countKey) ?? 0) + 1;
     await p.setInt(_countKey, n);

@@ -55,31 +55,37 @@ class S {
   String get miraHint => _t('اكتب سؤالك…', 'Type your question…');
   String get miraThinking => _t('ميرا تكتب…', 'MIRA is typing…');
   String get miraNew => _t('محادثة جديدة', 'New chat');
-  String get miraTeam => _t('التحدث مع فريق ميدترانس', 'Talk to the MIDTRANS team');
+  String get miraTeam => _t('التحدث مع خبير جمركي', 'Talk to a customs expert');
   String get miraWhatsApp => _t('مراسلتنا على واتساب', 'Message us on WhatsApp');
 
   // The contact step and the request, in the words of MIRA's web chat (chat.midtrans.org):
   // one MIRA, one set of visitor details for every app (owner 2026-11-10).
-  String get contactIntro => _t('قبل أن أرسل طلبك إلى فريق ميدترانس، أحتاج بعض بياناتك بسرعة:',
-      'Before I send your request to the MIDTRANS team, let me quickly take your details:');
+  String get contactIntro => _t('قبل أن أرسل طلبك إلى خبير جمركي من ميدترانس، أحتاج بعض بياناتك:',
+      'Before I send your request to a MIDTRANS customs expert, I need a few details:');
+
+  // The news popup (owner 2026-11-10): the same details MIRA asks, for periodic Syrian customs news.
+  String get newsTitle => _t('أخبار جمركية سورية', 'Syrian customs news');
+  String get newsText => _t('سجّل بياناتك لتصلك أخبار التعرفة الجمركية السورية وتعديلاتها دورياً عبر واتساب أو البريد الإلكتروني. هي البيانات نفسها التي تطلبها ميرا، فلا تُسأل عنها مرة أخرى عند طلب خبير جمركي. البحث في البنود يبقى متاحاً دون تسجيل.',
+      'Register to receive Syrian customs tariff news and changes periodically by WhatsApp or email. These are the same details MIRA asks for, so you are not asked again when you ask for a customs expert. Searching codes stays open without registering.');
+  String get newsRegister => _t('سجّل بياناتي', 'Register my details');
+  String get newsLater => _t('لاحقاً', 'Later');
+  String get newsDone => _t('تم التسجيل. ستصلك أخبار التعرفة الجمركية السورية عبر واتساب أو البريد الإلكتروني.', 'Registered. The Syrian customs tariff news will reach you by WhatsApp or email.');
   String get contactName => _t('الاسم', 'Name');
   String get contactCountry => _t('البلد', 'Country');
-  String get contactPhone => _t('رقم واتساب (مستحسن) أو موبايل', 'WhatsApp (preferred) or mobile');
-  String get contactEmail => _t('البريد الإلكتروني (اختياري)', 'Email (optional)');
-  String get contactSend => _t('إرسال الطلب', 'Send request');
+  String get contactPhone => _t('رقم الهاتف', 'Phone number');
+  String get contactWhatsApp => _t('رقم واتساب', 'WhatsApp number');
+  String get contactWhatsAppCountry => _t('بلد رقم الواتساب', 'WhatsApp country');
+  String get contactSame => _t('رقم الواتساب هو نفسه رقم الهاتف', 'My WhatsApp is the same number');
+  String get contactEmail => _t('البريد الإلكتروني', 'Email');
+  String get contactSend => _t('متابعة', 'Continue');
+  String get contactBadWhatsApp => _t('أدخل رقم واتساب صحيحاً.', 'Please enter a valid WhatsApp number.');
+  String get contactNoEmail => _t('اكتب بريدك الإلكتروني.', 'Please type your email.');
   String get contactNoName => _t('اكتب اسمك لو سمحت.', 'Please type your name.');
   String get contactNoCountry => _t('اختر البلد أولاً.', 'Please select a country.');
   String get contactBadPhone => _t('أدخل رقم هاتف صحيح.', 'Please enter a valid phone number.');
   String get contactBadEmail => _t('البريد الإلكتروني غير صحيح.', 'That email does not look right.');
-  String get contactSaved => _t('تُحفظ بياناتك على هاتفك لطلبك القادم، وتصل إلى فريق ميدترانس فقط.',
-      'Your details stay on this phone for your next request and go to the MIDTRANS team only.');
-  // The news popup (owner 2026-11-10): the same details MIRA asks, for periodic Syrian customs news.
-  String get newsTitle => _t('أخبار جمركية سورية', 'Syrian customs news');
-  String get newsText => _t('سجّل بياناتك لتصلك أخبار التعرفة الجمركية السورية وتعديلاتها دورياً عبر واتساب أو البريد الإلكتروني. هي البيانات نفسها التي تطلبها ميرا، فلا تُسأل عنها مرة أخرى عند طلب فريق ميدترانس. البحث في البنود يبقى متاحاً دون تسجيل.',
-      'Register to receive Syrian customs tariff news and changes periodically by WhatsApp or email. These are the same details MIRA asks for, so you are not asked again when you ask for the MIDTRANS team. Searching codes stays open without registering.');
-  String get newsRegister => _t('سجّل بياناتي', 'Register my details');
-  String get newsLater => _t('لاحقاً', 'Later');
-  String get newsDone => _t('تم التسجيل. ستصلك أخبار التعرفة الجمركية السورية عبر واتساب أو البريد الإلكتروني.', 'Registered. The Syrian customs tariff news will reach you by WhatsApp or email.');
+  String get contactSaved => _t('تُحفظ بياناتك على هاتفك فلا نسألك عنها مرة أخرى، وتصل إلى ميدترانس فقط.',
+      'Your details stay on this phone so we do not ask again, and go to MIDTRANS only.');
   String get sending => _t('جارٍ الإرسال…', 'Sending…');
 
   /// The one closing message of a request (MIRA's closingText and promiseLine).
@@ -87,10 +93,10 @@ class S {
     final parts = <String>[];
     if (number != null) parts.add(_t('رقم طلبك \u2068$number\u2069.', 'Your request number is $number.'));
     if (online || replyBy == 'online') {
-      parts.add(_t('سيتواصل معك زميل من فريق ميدترانس بأسرع وقت.', 'A MIDTRANS colleague will contact you as soon as possible.'));
-      parts.add(_t('يوجد زميل متصل الآن.', 'A colleague is online now.'));
+      parts.add(_t('سيتواصل معك خبير جمركي من ميدترانس بأسرع وقت.', 'A MIDTRANS customs expert will contact you as soon as possible.'));
+      parts.add(_t('يوجد خبير متصل الآن.', 'An expert is online now.'));
     } else {
-      parts.add(_t('سيرد عليك أحد زملائنا بأقرب وقت.', 'One of our colleagues will reply as soon as possible.'));
+      parts.add(_t('سيرد عليك خبير جمركي من ميدترانس بأقرب وقت.', 'A MIDTRANS customs expert will reply as soon as possible.'));
     }
     parts.add(number != null
         ? _t('يمكنك أيضاً مراسلتنا على واتساب بذكر هذا الرقم.', 'You can also message us on WhatsApp with this number.')

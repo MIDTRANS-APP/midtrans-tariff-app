@@ -14,7 +14,10 @@ import 'theme.dart';
 /// MIRA drawn by the app in its own design, talking to MIRA's brain directly
 /// (owner 2026-10-28: «خذ API لميرا و اعمل انتغريت بتصميم التطبيق»).
 class MiraScreen extends StatefulWidget {
-  const MiraScreen({super.key, this.standalone = false, this.code, this.displayCode, this.question});
+  const MiraScreen({super.key, this.standalone = false, this.code, this.displayCode, this.question, this.askTeam = false});
+
+  /// Opens on the contact step (the screenshot mode's «team»).
+  final bool askTeam;
 
   /// Pushed from a code page (own app bar, own bottom inset) rather than shown as a tab.
   final bool standalone;
@@ -57,7 +60,33 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
   final _client = MiraClient();
   late final _mirror = MiraMirror(_client);
   MiraLead? _lead;
+
+  /// A signed-in visitor (Apple, Google or an email account) is never asked: their
+  /// account already holds name, email and phone (owner 2026-11-10). Only a guest is.
+  MiraLead? get _accountLead {
+    final account = AppScope.of(context).account;
+    final p = account.profile;
+    if (!account.signedIn || !account.profileComplete) return null;
+    return MiraLead(
+      name: p.name,
+      phone: p.phone,
+      whatsapp: p.phone,
+      email: p.email,
+      visitorId: 'acct-${account.user!.uid}',
+    );
+  }
+
+  bool _accountRecorded = false;
+
+  /// Who is talking: the account first, else the details given in the chat.
+  MiraLead? get _who => _accountLead ?? _lead;
   bool _filing = false;
+
+
+  /// MIRA answers anyone without asking anything; the details are asked only when a
+  /// request is to go to the team, and nothing reaches the team before (owner 2026-11-10:
+  /// «لا يسأل العميل و لا يصل إلى موظفين الشركة طلب عروض اسعار من دون تسجيل»).
+  bool get _registered => _who?.complete == true;
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final _lines = <_Line>[];
@@ -69,7 +98,7 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
   // Only a tariff question about the Gulf gets the Gulf tariff page: «شحن من دبي إلى دمشق»
   // is a shipment for MIRA (owner 2026-11-10).
   static final _tariffWords = RegExp(r'(تعرفة|تعريفة|رسم|رسوم|جمرك|بند|customs|tariff|duty|duties|HS)', caseSensitive: false);
-  static final _teamAsk = RegExp(r'^\s*(موظف|التحدث مع|تحدث مع|كلم|أكلم|اكلم|بدي احكي|فريق ميدترانس|talk to (a |the )?(human|team|agent|staff)|agent|human)', caseSensitive: false);
+  static final _teamAsk = RegExp(r'^\s*(موظف|التحدث مع|تحدث مع|كلم|أكلم|اكلم|بدي احكي|فريق ميدترانس|خبير|talk to (a |the )?(human|team|agent|staff|expert)|agent|human|expert)', caseSensitive: false);
   String? _lastQuestion;
   String? _lastCode;
 
@@ -89,6 +118,8 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
       });
     } else if (widget.question != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _send(widget.question!));
+    } else if (widget.askTeam) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _askTeam());
     }
   }
 
@@ -105,6 +136,14 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
     if (q.isEmpty || _busy) return;
     final app = AppScope.of(context);
     _mirror.lang = app.lang;
+    final account = _accountLead;
+    if (account != null) {
+      _mirror.lead = account;
+      if (!_accountRecorded) {
+        _accountRecorded = true;
+        unawaited(_client.upsertVisitor(account, lang: app.lang));
+      }
+    }
     // «Talk to the team» typed: the request, as the button does.
     if (code == null && q.length <= 40 && _teamAsk.hasMatch(q)) {
       setState(() => _lines.add(_Line(true, q)));
@@ -139,7 +178,7 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
       return;
     }
     try {
-      final reply = await _client.ask(q, lang: app.lang, history: List.of(_history), tariffCode: code);
+      final reply = await _client.ask(q, lang: app.lang, history: List.of(_history), tariffCode: code, visitor: _registered ? _who : null);
       _history
         ..add(MiraTurn('user', q))
         ..add(MiraTurn('assistant', reply.answer));
@@ -150,6 +189,8 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
       });
       if (!mounted) return;
       setState(() => _lines.add(_Line(false, reply.answer, handoff: reply.handoffSuggested)));
+      // a quote MIRA would have sent to the team: the visitor registers first, then it goes
+      if (reply.rfqPending && !_registered) _askTeam();
     } catch (_) {
       if (!mounted) return;
       setState(() => _lines.add(_Line(false, app.s.miraOffline, failed: true)));
@@ -181,17 +222,16 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
     await _client.newSession();
   }
 
-  /// «Talk to the MIDTRANS team»: with the visitor's details already known, the request
-  /// goes at once (as on the website); otherwise MIRA asks for them first.
+  /// «التحدث مع خبير جمركي»: a registered visitor's request goes at once; a guest
+  /// gives their details first, in the chat.
   void _askTeam() {
     if (_filing) return;
-    final s = AppScope.of(context).s;
-    if (_lead?.complete == true) {
+    if (_registered) {
       _fileRequest();
       return;
     }
     if (_lines.isNotEmpty && _lines.last.contact) return;
-    _mirror.note(visitor: false, text: s.contactIntro, meta: const {'source': 'flow'});
+    final s = AppScope.of(context).s;
     setState(() => _lines.add(_Line(false, s.contactIntro, contact: true)));
     _toEnd();
   }
@@ -199,11 +239,13 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
   Future<void> _contactGiven(MiraLead lead) async {
     final app = AppScope.of(context);
     final known = lead.withVisitorId(_lead?.visitorId.isNotEmpty == true ? _lead!.visitorId : MiraClient.newRequestKey());
+    _mirror.lang = app.lang;
+    _mirror.note(visitor: false, text: app.s.contactIntro, meta: const {'source': 'flow'});
+    _mirror.note(visitor: true, text: known.summary);
     setState(() {
       _lead = _mirror.lead = known;
-      _lines.add(_Line(true, [known.name, known.phone, if (known.email.isNotEmpty) known.email].join('\n')));
+      _lines.add(_Line(true, known.summary));
     });
-    _mirror.note(visitor: true, text: [known.name, known.phone, if (known.email.isNotEmpty) known.email].join('\n'));
     await _client.saveLead(known);
     unawaited(_client.upsertVisitor(known, lang: app.lang));
     await _fileRequest();
@@ -212,7 +254,7 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
   /// The request: MIRA's server issues its number, the Desk gets the conversation
   /// marked as a request, and the visitor reads one closing message.
   Future<void> _fileRequest() async {
-    final lead = _lead;
+    final lead = _who;
     if (lead == null || _filing) return;
     final app = AppScope.of(context);
     setState(() => _filing = true);
@@ -312,11 +354,7 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
                     ),
                   ),
                 if (l.contact && identical(l, _lines.last))
-                  ContactCard(
-                    initial: _lead ?? _fromAccount(),
-                    busy: _filing,
-                    onDone: _contactGiven,
-                  ),
+                  ContactCard(initial: _lead ?? _fromAccount(), busy: _filing, onDone: _contactGiven),
                 if (l.filed)
                   Align(
                     alignment: AlignmentDirectional.centerStart,
