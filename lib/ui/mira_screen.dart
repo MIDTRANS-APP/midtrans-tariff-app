@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -5,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../config.dart';
 import '../data/mira_client.dart';
+import 'contact_card.dart';
 import 'motion.dart';
 import 'theme.dart';
 
@@ -28,12 +31,18 @@ class MiraScreen extends StatefulWidget {
 }
 
 class _Line {
-  _Line(this.mine, this.text, {this.handoff = false, this.failed = false})
-      : asksCountry = !mine && !failed && _countryQuestion.hasMatch(text);
+  _Line(this.mine, this.text, {this.handoff = false, this.failed = false, this.contact = false, this.filed = false})
+      : asksCountry = !mine && !failed && !contact && !filed && _countryQuestion.hasMatch(text);
   final bool mine;
   final String text;
   final bool handoff;
   final bool failed;
+
+  /// MIRA asks for the visitor's details: the contact card follows this line.
+  final bool contact;
+
+  /// The request went to the team: WhatsApp is offered under it.
+  final bool filed;
 
   /// MIRA asks which destination country: the app offers Syria or the Gulf tariff as
   /// buttons instead (owner 2026-10-28).
@@ -46,6 +55,9 @@ class _Line {
 
 class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMixin {
   final _client = MiraClient();
+  late final _mirror = MiraMirror(_client);
+  MiraLead? _lead;
+  bool _filing = false;
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final _lines = <_Line>[];
@@ -54,6 +66,10 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
   static final _gulf = RegExp(
       r'(خليج|الخليجية|السعودي|السعودية|الإمارات|الامارات|الكويت|قطر|البحرين|عمان|عُمان|دبي|GCC|Gulf|Saudi|UAE|Emirates|Kuwait|Qatar|Bahrain|Oman|Dubai)',
       caseSensitive: false);
+  // Only a tariff question about the Gulf gets the Gulf tariff page: «شحن من دبي إلى دمشق»
+  // is a shipment for MIRA (owner 2026-11-10).
+  static final _tariffWords = RegExp(r'(تعرفة|تعريفة|رسم|رسوم|جمرك|بند|customs|tariff|duty|duties|HS)', caseSensitive: false);
+  static final _teamAsk = RegExp(r'^\s*(موظف|التحدث مع|تحدث مع|كلم|أكلم|اكلم|بدي احكي|فريق ميدترانس|talk to (a |the )?(human|team|agent|staff)|agent|human)', caseSensitive: false);
   String? _lastQuestion;
   String? _lastCode;
 
@@ -63,6 +79,9 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
   @override
   void initState() {
     super.initState();
+    _client.savedLead().then((l) {
+      if (l != null && mounted) setState(() => _lead = _mirror.lead = l);
+    });
     if (widget.code != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final s = AppScope.of(context).s;
@@ -75,6 +94,7 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
 
   @override
   void dispose() {
+    _mirror.flush();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -84,6 +104,20 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
     final q = text.trim();
     if (q.isEmpty || _busy) return;
     final app = AppScope.of(context);
+    _mirror.lang = app.lang;
+    // «Talk to the team» typed: the request, as the button does.
+    if (code == null && q.length <= 40 && _teamAsk.hasMatch(q)) {
+      setState(() => _lines.add(_Line(true, q)));
+      _input.clear();
+      _mirror.note(visitor: true, text: q);
+      _askTeam();
+      return;
+    }
+    if (code != null) {
+      // as the website: the Desk sees which code the visitor came from
+      _mirror.note(visitor: false, text: app.lang == 'en' ? 'The visitor came from the Syrian tariff page, code $code.' : 'جاء الزائر من صفحة التعرفة السورية — البند $code.', meta: const {'source': 'flow'});
+    }
+    _mirror.note(visitor: true, text: q);
     setState(() {
       _lines.add(_Line(true, q));
       _busy = true;
@@ -94,9 +128,11 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
     _toEnd();
     // An explicit question about the Gulf tariff gets its page on mid-trans.com; the app
     // itself covers the Syrian tariff only (owner 2026-10-28).
-    if (code == null && _gulf.hasMatch(q)) {
+    if (code == null && _gulf.hasMatch(q) && _tariffWords.hasMatch(q)) {
+      final a = app.s.gulfAnswer(app.lang == 'ar' ? AppConfig.gccTariffAr : AppConfig.gccTariffEn);
+      _mirror.note(visitor: false, text: a, meta: const {'source': 'flow'});
       setState(() {
-        _lines.add(_Line(false, app.s.gulfAnswer(app.lang == 'ar' ? AppConfig.gccTariffAr : AppConfig.gccTariffEn)));
+        _lines.add(_Line(false, a));
         _busy = false;
       });
       _toEnd();
@@ -107,6 +143,11 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
       _history
         ..add(MiraTurn('user', q))
         ..add(MiraTurn('assistant', reply.answer));
+      _mirror.note(visitor: false, text: reply.answer, meta: {
+        'source': 'brain',
+        'handoff_suggested': reply.handoffSuggested,
+        if (reply.tag != null) 'tag': reply.tag,
+      });
       if (!mounted) return;
       setState(() => _lines.add(_Line(false, reply.answer, handoff: reply.handoffSuggested)));
     } catch (_) {
@@ -129,17 +170,83 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
     _send(q, code: _lastCode);
   }
 
-  void _newChat() => setState(() {
-        _lines.clear();
-        _history.clear();
-        _lastQuestion = null;
-      });
+  Future<void> _newChat() async {
+    setState(() {
+      _lines.clear();
+      _history.clear();
+      _lastQuestion = null;
+    });
+    // a new chat is a new conversation in the Desk too
+    await _mirror.reset();
+    await _client.newSession();
+  }
+
+  /// «Talk to the MIDTRANS team»: with the visitor's details already known, the request
+  /// goes at once (as on the website); otherwise MIRA asks for them first.
+  void _askTeam() {
+    if (_filing) return;
+    final s = AppScope.of(context).s;
+    if (_lead?.complete == true) {
+      _fileRequest();
+      return;
+    }
+    if (_lines.isNotEmpty && _lines.last.contact) return;
+    _mirror.note(visitor: false, text: s.contactIntro, meta: const {'source': 'flow'});
+    setState(() => _lines.add(_Line(false, s.contactIntro, contact: true)));
+    _toEnd();
+  }
+
+  Future<void> _contactGiven(MiraLead lead) async {
+    final app = AppScope.of(context);
+    final known = lead.withVisitorId(_lead?.visitorId.isNotEmpty == true ? _lead!.visitorId : MiraClient.newRequestKey());
+    setState(() {
+      _lead = _mirror.lead = known;
+      _lines.add(_Line(true, [known.name, known.phone, if (known.email.isNotEmpty) known.email].join('\n')));
+    });
+    _mirror.note(visitor: true, text: [known.name, known.phone, if (known.email.isNotEmpty) known.email].join('\n'));
+    await _client.saveLead(known);
+    unawaited(_client.upsertVisitor(known, lang: app.lang));
+    await _fileRequest();
+  }
+
+  /// The request: MIRA's server issues its number, the Desk gets the conversation
+  /// marked as a request, and the visitor reads one closing message.
+  Future<void> _fileRequest() async {
+    final lead = _lead;
+    if (lead == null || _filing) return;
+    final app = AppScope.of(context);
+    setState(() => _filing = true);
+    final key = MiraClient.newRequestKey();
+    final h = await _client.handoff(lead, lang: app.lang, requestKey: key);
+    final number = (h?.isTest ?? false) ? null : h?.number;
+    final text = app.s.requestSent(number: h?.number, online: h?.anyOnline ?? false, replyBy: h?.replyBy, emailed: number != null && lead.email.isNotEmpty);
+    _mirror.note(visitor: false, text: text, meta: {
+      'source': 'flow',
+      'staff_requested': !(h?.isTest ?? false),
+      if (h?.number != null) 'request_number': h!.number,
+      'request_key': key,
+    });
+    unawaited(_mirror.flush());
+    if (!mounted) return;
+    setState(() {
+      _filing = false;
+      _lines.add(_Line(false, text, filed: true));
+    });
+    _toEnd();
+  }
 
   void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scroll.hasClients) {
           _scroll.animateTo(_scroll.position.maxScrollExtent + 80, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
         }
       });
+
+  /// A signed-in visitor's account fills the card; the visitor still confirms it.
+  MiraLead? _fromAccount() {
+    final p = AppScope.of(context).account.profile;
+    if (p.name.isEmpty && p.phone.isEmpty && p.email.isEmpty) return null;
+    return MiraLead(name: p.name, phone: p.phone, email: p.email);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -156,10 +263,12 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
             child: const Icon(Icons.auto_awesome, color: AppColors.gold, size: 18),
           ),
           const SizedBox(width: 10),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.tabMira, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            Text(s.miraSubtitle, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
-          ]),
+          Flexible(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.tabMira, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+              Text(s.miraSubtitle, style: const TextStyle(fontSize: 11, color: AppColors.muted), overflow: TextOverflow.ellipsis),
+            ]),
+          ),
         ]),
         actions: [
           if (_lines.isNotEmpty)
@@ -179,6 +288,7 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
                   padding: const EdgeInsets.only(top: 6),
                   child: Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final q in s.miraSuggestions) Pressable(child: ActionChip(label: Text(q), onPressed: () => _send(q))),
+                    Pressable(child: ActionChip(avatar: const Icon(Icons.support_agent, size: 18, color: AppColors.gold), label: Text(s.miraTeam), onPressed: _askTeam)),
                   ]),
                 ),
               for (final l in _lines) ...[
@@ -190,19 +300,37 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
                       for (final c in s.miraCountries) Pressable(child: ActionChip(label: Text(c), onPressed: () => _send(c))),
                     ]),
                   ),
-                if (l.handoff)
+                if (l.handoff && !_filing)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Pressable(
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.support_agent, color: AppColors.gold, size: 18),
+                        label: Text(s.miraTeam, style: const TextStyle(color: AppColors.goldText)),
+                        onPressed: _askTeam,
+                      ),
+                    ),
+                  ),
+                if (l.contact && identical(l, _lines.last))
+                  ContactCard(
+                    initial: _lead ?? _fromAccount(),
+                    busy: _filing,
+                    onDone: _contactGiven,
+                  ),
+                if (l.filed)
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Pressable(
                       child: TextButton.icon(
                         icon: const Icon(Icons.chat, color: AppColors.gold, size: 18),
-                        label: Text(s.miraTeam, style: const TextStyle(color: AppColors.goldText)),
+                        label: Text(s.miraWhatsApp, style: const TextStyle(color: AppColors.goldText)),
                         onPressed: () => launchUrl(Uri.parse(AppConfig.whatsappUrl), mode: LaunchMode.externalApplication),
                       ),
                     ),
                   ),
               ],
               if (_busy) _Thinking(label: s.miraThinking),
+              if (_filing) _Thinking(label: s.sending),
             ],
           ),
         ),
@@ -388,3 +516,4 @@ class _Composer extends StatelessWidget {
     );
   }
 }
+

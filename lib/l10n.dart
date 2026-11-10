@@ -55,11 +55,56 @@ class S {
   String get miraHint => _t('اكتب سؤالك…', 'Type your question…');
   String get miraThinking => _t('ميرا تكتب…', 'MIRA is typing…');
   String get miraNew => _t('محادثة جديدة', 'New chat');
-  String get miraTeam => _t('تحدّث مع فريق ميدترانس على واتساب', 'Talk to the MIDTRANS team on WhatsApp');
+  String get miraTeam => _t('التحدث مع فريق ميدترانس', 'Talk to the MIDTRANS team');
+  String get miraWhatsApp => _t('مراسلتنا على واتساب', 'Message us on WhatsApp');
+
+  // The contact step and the request, in the words of MIRA's web chat (chat.midtrans.org):
+  // one MIRA, one set of visitor details for every app (owner 2026-11-10).
+  String get contactIntro => _t('قبل أن أرسل طلبك إلى فريق ميدترانس، أحتاج بعض بياناتك بسرعة:',
+      'Before I send your request to the MIDTRANS team, let me quickly take your details:');
+  String get contactName => _t('الاسم', 'Name');
+  String get contactCountry => _t('البلد', 'Country');
+  String get contactPhone => _t('رقم واتساب (مستحسن) أو موبايل', 'WhatsApp (preferred) or mobile');
+  String get contactEmail => _t('البريد الإلكتروني (اختياري)', 'Email (optional)');
+  String get contactSend => _t('إرسال الطلب', 'Send request');
+  String get contactNoName => _t('اكتب اسمك لو سمحت.', 'Please type your name.');
+  String get contactNoCountry => _t('اختر البلد أولاً.', 'Please select a country.');
+  String get contactBadPhone => _t('أدخل رقم هاتف صحيح.', 'Please enter a valid phone number.');
+  String get contactBadEmail => _t('البريد الإلكتروني غير صحيح.', 'That email does not look right.');
+  String get contactSaved => _t('تُحفظ بياناتك على هاتفك لطلبك القادم، وتصل إلى فريق ميدترانس فقط.',
+      'Your details stay on this phone for your next request and go to the MIDTRANS team only.');
+  // The news popup (owner 2026-11-10): the same details MIRA asks, for periodic Syrian customs news.
+  String get newsTitle => _t('أخبار جمركية سورية', 'Syrian customs news');
+  String get newsText => _t('سجّل بياناتك لتصلك أخبار التعرفة الجمركية السورية وتعديلاتها دورياً عبر واتساب أو البريد الإلكتروني. هي البيانات نفسها التي تطلبها ميرا، فلا تُسأل عنها مرة أخرى عند طلب فريق ميدترانس. البحث في البنود يبقى متاحاً دون تسجيل.',
+      'Register to receive Syrian customs tariff news and changes periodically by WhatsApp or email. These are the same details MIRA asks for, so you are not asked again when you ask for the MIDTRANS team. Searching codes stays open without registering.');
+  String get newsRegister => _t('سجّل بياناتي', 'Register my details');
+  String get newsLater => _t('لاحقاً', 'Later');
+  String get newsDone => _t('تم التسجيل. ستصلك أخبار التعرفة الجمركية السورية عبر واتساب أو البريد الإلكتروني.', 'Registered. The Syrian customs tariff news will reach you by WhatsApp or email.');
+  String get sending => _t('جارٍ الإرسال…', 'Sending…');
+
+  /// The one closing message of a request (MIRA's closingText and promiseLine).
+  String requestSent({String? number, required bool online, String? replyBy, required bool emailed}) {
+    final parts = <String>[];
+    if (number != null) parts.add(_t('رقم طلبك \u2068$number\u2069.', 'Your request number is $number.'));
+    if (online || replyBy == 'online') {
+      parts.add(_t('سيتواصل معك زميل من فريق ميدترانس بأسرع وقت.', 'A MIDTRANS colleague will contact you as soon as possible.'));
+      parts.add(_t('يوجد زميل متصل الآن.', 'A colleague is online now.'));
+    } else {
+      parts.add(_t('سيرد عليك أحد زملائنا بأقرب وقت.', 'One of our colleagues will reply as soon as possible.'));
+    }
+    parts.add(number != null
+        ? _t('يمكنك أيضاً مراسلتنا على واتساب بذكر هذا الرقم.', 'You can also message us on WhatsApp with this number.')
+        : _t('يمكنك أيضاً مراسلتنا على واتساب.', 'You can also message us on WhatsApp.'));
+    if (number != null && emailed) {
+      parts.add(_t('وأرسلنا إلى بريدك رسالة فيها رقم طلبك؛ إن لم تصلك خلال دقائق فيُرجى التحقق من مجلد الرسائل غير المرغوب فيها.',
+          "We've also emailed you your request number; if it isn't in your inbox within a few minutes, please check your spam folder."));
+    }
+    return parts.join(' ');
+  }
   String get miraNote => _t('إجابات ميرا للاسترشاد، والرسوم النهائية تؤكدها الجمارك.', 'MIRA\'s answers are guidance; final fees are confirmed by customs.');
   List<String> get miraSuggestions => en
-      ? const ['Import fees for coffee into Syria?', 'Is code 8703 on Syria\'s negative list?', 'How do I ship a container to Syria?']
-      : const ['ما رسوم استيراد القهوة إلى سوريا؟', 'هل البند 8703 في القائمة السلبية السورية؟', 'كيف أشحن حاوية إلى سوريا؟'];
+      ? const ['Import fees for coffee into Syria?', 'Is code 8703 on Syria\'s negative list?', 'I want a quote to ship my goods to Syria']
+      : const ['ما رسوم استيراد القهوة إلى سوريا؟', 'هل البند 8703 في القائمة السلبية السورية؟', 'أريد عرض سعر لشحن بضاعتي إلى سوريا'];
   String codeNotFound(String code) => _t('البند $code غير موجود في التعرفة السورية', 'Code $code is not in the Syrian tariff');
   String get trimDigits => _t(
       'احذف آخر خانتين أو أكثر من الرقم لترى البنود المتاحة تحته، ثم اختر البند الأقرب لبضاعتك.',
