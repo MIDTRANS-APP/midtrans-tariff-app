@@ -17,6 +17,7 @@ import '../data/rates.dart';
 import '../data/ship_request.dart';
 import '../data/tariff_models.dart';
 import '../l10n.dart';
+import 'home_button.dart';
 import 'account_screen.dart';
 import 'motion.dart';
 import 'theme.dart';
@@ -281,7 +282,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
         );
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.shipFormTitle)),
+      appBar: AppBar(title: Text(s.shipFormTitle), actions: const [HomeButton()]),
       body: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -534,7 +535,7 @@ class ShipSentScreen extends StatelessWidget {
     final s = AppScope.of(context).s;
     final number = result.number ?? '';
     return Scaffold(
-      appBar: AppBar(title: Text(s.requestReceived), automaticallyImplyLeading: false),
+      appBar: AppBar(title: Text(s.requestReceived), automaticallyImplyLeading: false, actions: const [HomeButton()]),
       body: ListView(padding: const EdgeInsets.fromLTRB(24, 32, 24, 24), children: [
         const Icon(Icons.check_circle_outline, size: 56, color: AppColors.gold),
         const SizedBox(height: 16),

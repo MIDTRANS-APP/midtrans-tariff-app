@@ -20,6 +20,7 @@ class S {
   String get recent => _t('عمليات البحث الأخيرة', 'Recent searches');
   String results(int n) => _t('$n نتيجة', '$n results');
   String get noResults => _t('لا نتائج. جرّب كلمة أخرى أو أول أرقام البند.', 'No results. Try another word or the first digits of the code.');
+  String get home => _t('الرئيسية', 'Home');
   String get tabSearch => _t('بحث', 'Search');
   String get tabFavorites => _t('المفضلة', 'Saved');
   String get tabMira => _t('اسأل ميرا', 'Ask MIRA');

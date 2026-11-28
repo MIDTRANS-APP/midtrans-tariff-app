@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../config.dart';
 import '../data/account.dart';
+import 'home_button.dart';
 import 'email_auth_screen.dart';
 import 'motion.dart';
 import 'ship_request_screen.dart';
@@ -23,7 +24,7 @@ class AccountScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: app.account,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: Text(app.s.myAccount)),
+        appBar: AppBar(title: Text(app.s.myAccount), actions: const [HomeButton()]),
         body: app.account.signedIn ? const _Profile() : const _SignIn(),
       ),
     );

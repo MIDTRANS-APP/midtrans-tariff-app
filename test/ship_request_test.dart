@@ -337,4 +337,34 @@ void main() {
     expect(find.text('البند الجمركي (اختياري)'), findsOneWidget);
     expect(find.byKey(const ValueKey('ship-pick-code')), findsOneWidget);
   });
+
+  testWidgets('home button: from a code page back to the first page', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final state = AppState()..useForTest(data);
+    var homes = 0;
+    state.homeSignal.addListener(() => homes++);
+    await t.pumpWidget(AppScope(
+      state: state,
+      child: MaterialApp(
+        home: Builder(
+          builder: (c) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const ItemScreen(code: '090111000000'))),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await t.tap(find.text('open'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(ItemScreen), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('home-button')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(ItemScreen), findsNothing);
+    expect(find.text('open'), findsOneWidget);
+    expect(homes, 1, reason: 'the shell is told to show the search tab');
+  });
 }

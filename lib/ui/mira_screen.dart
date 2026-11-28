@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../config.dart';
 import '../data/mira_client.dart';
+import 'home_button.dart';
 import 'account_screen.dart';
 import 'contact_card.dart';
 import 'motion.dart';
@@ -299,6 +300,7 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
           ),
         ]),
         actions: [
+          const HomeButton(),
           if (_lines.isNotEmpty)
             IconButton(tooltip: s.miraNew, icon: const Icon(Icons.add_comment_outlined, color: AppColors.gold), onPressed: _busy ? null : _newChat),
         ],

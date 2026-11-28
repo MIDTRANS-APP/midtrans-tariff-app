@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../l10n.dart';
+import 'home_button.dart';
 import 'motion.dart';
 import 'theme.dart';
 
@@ -84,7 +85,7 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
     InputDecoration field(String label, IconData icon, {Widget? suffix}) =>
         InputDecoration(labelText: label, prefixIcon: Icon(icon, color: AppColors.gold), suffixIcon: suffix);
     return Scaffold(
-      appBar: AppBar(title: Text(up ? s.createAccount : s.signInEmail)),
+      appBar: AppBar(title: Text(up ? s.createAccount : s.signInEmail), actions: const [HomeButton()]),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 24), children: [

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import 'home_button.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -65,7 +66,7 @@ class CustomsScreen extends StatelessWidget {
           onTap: () => launchUrl(Uri.parse(o.url), mode: LaunchMode.externalApplication),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(s.tabCustoms)),
+      appBar: AppBar(title: Text(s.tabCustoms), actions: const [HomeButton()]),
       body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),

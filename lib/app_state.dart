@@ -30,6 +30,10 @@ class AppState extends ChangeNotifier {
   bool showRates = true;
   bool ratesAsked = true;
 
+  /// Asks the home shell to show the search tab (the home button on every page).
+  final homeSignal = ValueNotifier<int>(0);
+  void goHome() => homeSignal.value++;
+
   S get s => S(lang);
   bool get ready => data != null;
 
