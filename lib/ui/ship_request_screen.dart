@@ -8,7 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../ads/ad_slot.dart';
 import '../app_state.dart';
 import '../config.dart';
-import '../data/dial_codes.dart';
+import '../data/countries.dart';
 import '../data/fee_text.dart';
 import '../data/funnel.dart';
 import '../data/mira_client.dart';
@@ -50,9 +50,10 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
   late final ShipRequests _requests = widget.requests ?? ShipRequests();
   late String _code = widget.code;
 
-  String _origin = '';
+  ShipDirection _direction = ShipDirection.import;
+  String _gcc = 'AE';
+  String _other = '';
   ShipMode _mode = ShipMode.seaFcl;
-  ShipDestination _dest = ShipDestination.unknown;
   final _lines = <_ContainerLine>[_ContainerLine('40HC', '1')];
   Incoterm _incoterm = Incoterm.unknown;
   bool _clearance = true;
@@ -68,7 +69,8 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
   String? _requestKey;
   List<ShippingRate> _rates = const [];
 
-  static const _lastOriginKey = 'ship_last_origin';
+  /// The last route sent: «direction|gcc|other».
+  static const _lastRouteKey = 'ship_last_route';
 
   @override
   void initState() {
@@ -86,8 +88,13 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
 
   Future<void> _loadLastOrigin() async {
     final p = await SharedPreferences.getInstance();
-    final o = p.getString(_lastOriginKey) ?? '';
-    if (o.isNotEmpty && mounted && _origin.isEmpty) setState(() => _origin = o);
+    final parts = (p.getString(_lastRouteKey) ?? '').split('|');
+    if (parts.length != 3 || !mounted || _other.isNotEmpty) return;
+    setState(() {
+      _direction = parts[0] == 'export' ? ShipDirection.export : ShipDirection.import;
+      if (isGcc(parts[1])) _gcc = parts[1];
+      if (countryByCode(parts[2]) != null && parts[2] != _gcc) _other = parts[2];
+    });
   }
 
   void _changed() {
@@ -122,9 +129,10 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
     return ShipQuote(
       row: row,
       publishedFee: feeSummary(row, app.lang).headline,
-      originCountry: _origin,
+      direction: _direction,
+      gccCountry: _gcc,
+      otherCountry: _other,
       mode: _mode,
-      destination: _dest,
       containers: [
         for (final l in _lines)
           ShipContainer(l.type, switch (parseAmount(l.count.text)) { final n? when n == n.truncate() => n.toInt(), _ => null }),
@@ -189,21 +197,21 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
     }
     Funnel.shipOk(quote.mode.wire);
     final p = await SharedPreferences.getInstance();
-    await p.setString(_lastOriginKey, quote.originCountry);
+    await p.setString(_lastRouteKey, '${quote.direction.wire}|${quote.gccCountry}|${quote.otherCountry}');
     await ShipHistory.add(SentShipRequest(number: r.number, code: quote.row.code, displayCode: quote.row.displayCode, at: DateTime.now()));
     if (!r.isTest) Ads.quietUntil = DateTime.now().add(const Duration(days: AppConfig.shipQuietDays));
     if (!mounted) return;
     nav.pushReplacement(MaterialPageRoute(builder: (_) => ShipSentScreen(result: r!, displayCode: quote.row.displayCode)));
   }
 
-  Future<void> _pickOrigin(S s, bool ar) async {
+  Future<void> _pickOther(S s, String lang) async {
     final picked = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
-      builder: (_) => _CountryPicker(ar: ar, hint: s.shipFromPick),
+      builder: (_) => _CountryPicker(lang: lang, hint: s.shipFromPick, exclude: _gcc),
     );
-    if (picked != null) setState(() => _origin = picked);
+    if (picked != null) setState(() => _other = picked);
   }
 
   Future<void> _changeCode() async {
@@ -217,19 +225,20 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
   }
 
   String? _priceHint(S s, bool ar) {
-    if (!AppConfig.shipPriceHint || _mode != ShipMode.seaFcl || _origin.isEmpty) return null;
-    final country = dialCodes.where((c) => c.code == _origin).firstOrNull;
+    // a guide price only for sea imports into the Gulf, from the public list
+    if (!AppConfig.shipPriceHint || _mode != ShipMode.seaFcl || _direction != ShipDirection.import || _other.isEmpty) return null;
+    final country = countryByCode(_other);
     if (country == null) return null;
     final first = containerType(_lines.first.type);
     final rateKey = first?.rateKey;
     if (rateKey == null) return null;
     String norm(String v) => v.toUpperCase().replaceAll(RegExp(r'[^0-9A-Z]'), '');
     final match = _rates
-        .where((r) => r.toSyria && r.originCountry.toLowerCase() == country.en.toLowerCase() && norm(r.container) == norm(rateKey))
+        .where((r) => r.toGulf && r.originCountry.toLowerCase() == country.en.toLowerCase() && norm(r.container) == norm(rateKey))
         .toList()
       ..sort((a, b) => a.priceUsd.compareTo(b.priceUsd));
     if (match.isEmpty) return null;
-    return s.priceHint(ar ? country.ar : country.en, first!.label(ar ? 'ar' : 'en'), usd(match.first.priceUsd));
+    return s.priceHint(country.name(ar ? 'ar' : 'en'), first!.label(ar ? 'ar' : 'en'), usd(match.first.priceUsd));
   }
 
   @override
@@ -242,7 +251,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
     final quote = _quote(app);
     final ready = quote != null && quote.complete;
     final known = _accountLead(app);
-    final origin = dialCodes.where((c) => c.code == _origin).firstOrNull;
+    final other = countryByCode(_other);
     final hint = _priceHint(s, ar);
 
     InputDecoration deco(String label, {String? prefix}) => InputDecoration(
@@ -298,14 +307,42 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
               ]),
             ),
           ),
-          GoldHeading(s.shipFrom),
-          OutlinedButton(
-            key: const ValueKey('ship-origin'),
-            onPressed: _busy ? null : () => _pickOrigin(s, ar),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), alignment: AlignmentDirectional.centerStart),
-            child: Text(origin == null ? s.shipFromPick : (ar ? origin.ar : origin.en),
-                style: TextStyle(color: origin == null ? AppColors.muted : AppColors.text)),
-          ),
+          GoldHeading(s.shipDirection),
+          chips([(ShipDirection.import, s.dirImport), (ShipDirection.export, s.dirExport)], _direction, (v) => _direction = v),
+          const SizedBox(height: 14),
+          // import: from anywhere → a GCC state; export: a GCC state → anywhere
+          for (final (isGccField, label) in _direction == ShipDirection.import
+              ? [(false, s.fromLabel), (true, s.toLabel)]
+              : [(true, s.fromLabel), (false, s.toLabel)]) ...[
+            if (isGccField)
+              DropdownButtonFormField<String>(
+              key: const ValueKey('ship-gcc'),
+              initialValue: _gcc,
+              isExpanded: true,
+              decoration: deco(label),
+              items: [
+                for (final c in gccCountries) DropdownMenuItem(value: c.code, child: Text(c.name(app.lang), overflow: TextOverflow.ellipsis)),
+              ],
+              onChanged: _busy
+                  ? null
+                  : (v) => setState(() {
+                        _gcc = v ?? _gcc;
+                        if (_other == _gcc) _other = '';
+                      }),
+            )
+            else
+              InkWell(
+                key: const ValueKey('ship-other'),
+                borderRadius: BorderRadius.circular(4),
+                onTap: _busy ? null : () => _pickOther(s, app.lang),
+                child: InputDecorator(
+                  decoration: deco(label).copyWith(suffixIcon: const Icon(Icons.arrow_drop_down)),
+                  child: Text(other?.name(app.lang) ?? s.shipFromPick,
+                      style: TextStyle(color: other == null ? AppColors.muted : AppColors.text), overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            const SizedBox(height: 12),
+          ],
           GoldHeading(s.shipMode),
           chips([(ShipMode.seaFcl, s.modeFcl), (ShipMode.seaLcl, s.modeLcl), (ShipMode.air, s.modeAir), (ShipMode.land, s.modeLand)], _mode,
               (v) => _mode = v),
@@ -372,25 +409,6 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
               number(_volume, s.volumeCbm),
             ],
           ],
-          GoldHeading(s.shipTo),
-          DropdownButtonFormField<ShipDestination>(
-            key: const ValueKey('ship-dest'),
-            initialValue: _dest,
-            isExpanded: true,
-            decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
-            items: [
-              for (final (v, label) in [
-                (ShipDestination.unknown, s.destUnknown),
-                (ShipDestination.latakia, s.destLatakia),
-                (ShipDestination.tartus, s.destTartus),
-                (ShipDestination.damascus, s.destDamascus),
-                (ShipDestination.aleppo, s.destAleppo),
-                (ShipDestination.other, s.destOther),
-              ])
-                DropdownMenuItem(value: v, child: Text(label, overflow: TextOverflow.ellipsis)),
-            ],
-            onChanged: _busy ? null : (v) => setState(() => _dest = v ?? _dest),
-          ),
           const SizedBox(height: 12),
           Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -574,9 +592,12 @@ class MyShipRequests extends StatelessWidget {
 }
 
 class _CountryPicker extends StatefulWidget {
-  const _CountryPicker({required this.ar, required this.hint});
-  final bool ar;
+  const _CountryPicker({required this.lang, required this.hint, required this.exclude});
+  final String lang;
   final String hint;
+
+  /// The GCC state already chosen on the other end.
+  final String exclude;
 
   @override
   State<_CountryPicker> createState() => _CountryPickerState();
@@ -588,7 +609,10 @@ class _CountryPickerState extends State<_CountryPicker> {
   @override
   Widget build(BuildContext context) {
     final q = _q.trim().toLowerCase();
-    final list = dialCodes.where((c) => c.code != 'SY').where((c) => q.isEmpty || c.ar.contains(q) || c.en.toLowerCase().contains(q)).toList();
+    final list = countriesSorted(widget.lang)
+        .where((c) => c.code != widget.exclude)
+        .where((c) => q.isEmpty || c.ar.contains(q) || c.en.toLowerCase().contains(q))
+        .toList();
     return SafeArea(
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.75,
@@ -603,7 +627,7 @@ class _CountryPickerState extends State<_CountryPicker> {
           ),
           Expanded(
             child: ListView(children: [
-              for (final c in list) ListTile(title: Text(widget.ar ? c.ar : c.en), onTap: () => Navigator.of(context).pop(c.code)),
+              for (final c in list) ListTile(title: Text(c.name(widget.lang)), onTap: () => Navigator.of(context).pop(c.code)),
             ]),
           ),
         ]),

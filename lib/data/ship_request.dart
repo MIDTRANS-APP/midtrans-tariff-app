@@ -20,15 +20,13 @@ enum ShipMode {
   final String wire;
 }
 
-enum ShipDestination {
-  unknown('unknown'),
-  latakia('latakia'),
-  tartus('tartus'),
-  damascus('damascus'),
-  aleppo('aleppo'),
-  other('other');
+/// Import into a GCC state from anywhere, or export from a GCC state to anywhere
+/// (owner 2026-11-29). Between two GCC states it is an import into the receiving one.
+enum ShipDirection {
+  import('import'),
+  export('export');
 
-  const ShipDestination(this.wire);
+  const ShipDirection(this.wire);
   final String wire;
 }
 
@@ -81,9 +79,10 @@ class ShipQuote {
   ShipQuote({
     required this.row,
     required this.publishedFee,
-    required this.originCountry,
+    required this.direction,
+    required this.gccCountry,
+    required this.otherCountry,
     required this.mode,
-    required this.destination,
     this.containers = const [],
     this.weightKg,
     this.volumeCbm,
@@ -97,9 +96,17 @@ class ShipQuote {
 
   /// The fee line exactly as the visitor saw it, for the team only.
   final String publishedFee;
-  final String originCountry; // ISO code
+  final ShipDirection direction;
+
+  /// The GCC state the goods arrive in (import) or leave from (export). ISO code.
+  final String gccCountry;
+
+  /// The country at the other end, anywhere in the world. ISO code.
+  final String otherCountry;
   final ShipMode mode;
-  final ShipDestination destination;
+
+  String get originCountry => direction == ShipDirection.import ? otherCountry : gccCountry;
+  String get destinationCountry => direction == ShipDirection.import ? gccCountry : otherCountry;
   final List<ShipContainer> containers;
   final num? weightKg;
   final num? volumeCbm;
@@ -108,10 +115,12 @@ class ShipQuote {
   final bool clearance;
   final String notes;
 
-  /// The four required answers: origin, method, quantity (containers for a full
-  /// container, the weight otherwise) and the arrival in Syria (unknown is an answer).
+  /// The required answers: both countries (not the same one), method and quantity
+  /// (containers for a full container, the weight otherwise).
   bool get complete =>
-      originCountry.isNotEmpty &&
+      gccCountry.isNotEmpty &&
+      otherCountry.isNotEmpty &&
+      gccCountry != otherCountry &&
       (mode == ShipMode.seaFcl ? containers.isNotEmpty && containers.every((c) => (c.count ?? 0) > 0) : (weightKg ?? 0) > 0);
 
   Map<String, Object?> toJson(String lang) => {
@@ -120,14 +129,15 @@ class ShipQuote {
         'description': row.description(lang),
         'published_fee': publishedFee,
         'tariff_reviewed': row.lastReviewed,
+        'direction': direction.wire,
         'origin_country': originCountry,
+        'destination_country': destinationCountry,
         'mode': mode.wire,
         'containers': mode == ShipMode.seaFcl ? [for (final c in containers) c.toJson()] : const [],
         'weight_kg': mode == ShipMode.seaFcl ? null : weightKg,
         'volume_cbm': mode == ShipMode.seaLcl || mode == ShipMode.air ? volumeCbm : null,
         'goods_value': goodsValueUsd == null ? null : {'currency': 'USD', 'amount': goodsValueUsd},
         'incoterm': incoterm.wire,
-        'destination': destination.wire,
         'clearance': clearance,
         'notes': notes.length > 500 ? notes.substring(0, 500) : notes,
       };

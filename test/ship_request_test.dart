@@ -4,22 +4,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:midtrans_tariff/ads/ad_slot.dart';
-import 'package:midtrans_tariff/app_state.dart';
-import 'package:midtrans_tariff/config.dart';
-import 'package:midtrans_tariff/data/mira_client.dart';
-import 'package:midtrans_tariff/data/money.dart';
-import 'package:midtrans_tariff/data/ship_request.dart';
-import 'package:midtrans_tariff/data/tariff_models.dart';
-import 'package:midtrans_tariff/l10n.dart';
-import 'package:midtrans_tariff/ui/item_screen.dart';
-import 'package:midtrans_tariff/ui/ship_request_screen.dart';
+import 'package:midtrans_gcc_tariff/ads/ad_slot.dart';
+import 'package:midtrans_gcc_tariff/app_state.dart';
+import 'package:midtrans_gcc_tariff/config.dart';
+import 'package:midtrans_gcc_tariff/data/countries.dart';
+import 'package:midtrans_gcc_tariff/data/mira_client.dart';
+import 'package:midtrans_gcc_tariff/data/money.dart';
+import 'package:midtrans_gcc_tariff/data/ship_request.dart';
+import 'package:midtrans_gcc_tariff/data/tariff_models.dart';
+import 'package:midtrans_gcc_tariff/l10n.dart';
+import 'package:midtrans_gcc_tariff/ui/item_screen.dart';
+import 'package:midtrans_gcc_tariff/ui/ship_request_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// «اشحن هذه البضاعة» (docs/SPEC-phase1-ship-this-2026-11-29.md §8).
+/// «اشحن هذه البضاعة» in the GCC app (Syrian spec §8, plus owner 2026-11-29: import
+/// into the Gulf from anywhere, export from the Gulf to anywhere, countries A→Z).
 void main() {
   final row = TariffRow({
-    'hs_code': '0901.11.00',
+    'hs_code': '0901.11.00.0000',
     'description_ar': 'بن غير محمص',
     'description_en': 'Coffee, not roasted',
     'last_reviewed': '2026-10-20',
@@ -66,28 +68,31 @@ void main() {
       final q = ShipQuote(
         row: row,
         publishedFee: 'الإجمالي 53.33 دولار حسب الوزن',
-        originCountry: 'CN',
+        direction: ShipDirection.import,
+        gccCountry: 'SA',
+        otherCountry: 'CN',
         mode: ShipMode.seaFcl,
-        destination: ShipDestination.latakia,
         containers: const [ShipContainer('40HC', 2), ShipContainer('20RF', 1)],
         goodsValueUsd: 7884.5,
       );
       expect(q.complete, isTrue);
       final j = q.toJson('ar');
-      expect(j['hs_code'], '09011100');
+      expect(j['hs_code'], '090111000000');
       expect(j['hs_display'], row.displayCode);
       expect(j['mode'], 'sea_fcl');
       expect(j['containers'], [{'type': '40HC', 'count': 2}, {'type': '20RF', 'count': 1}]);
       expect(j['weight_kg'], isNull);
       expect(j['goods_value'], {'currency': 'USD', 'amount': 7884.5});
-      expect(j['destination'], 'latakia');
+      expect(j['direction'], 'import');
+      expect(j['origin_country'], 'CN');
+      expect(j['destination_country'], 'SA');
       expect(j['incoterm'], 'unknown');
       expect(j['clearance'], isTrue);
       expect(j['published_fee'], 'الإجمالي 53.33 دولار حسب الوزن');
     });
 
     test('part loads need a weight', () {
-      ShipQuote q(num? w) => ShipQuote(row: row, publishedFee: '', originCountry: 'TR', mode: ShipMode.seaLcl, destination: ShipDestination.unknown, weightKg: w);
+      ShipQuote q(num? w) => ShipQuote(row: row, publishedFee: '', direction: ShipDirection.import, gccCountry: 'AE', otherCountry: 'TR', mode: ShipMode.seaLcl, weightKg: w);
       expect(q(null).complete, isFalse);
       expect(q(1200).complete, isTrue);
     });
@@ -108,7 +113,7 @@ void main() {
   });
 
   test('container types: a full container needs every line counted', () {
-    ShipQuote q(List<ShipContainer> c) => ShipQuote(row: row, publishedFee: '', originCountry: 'CN', mode: ShipMode.seaFcl, destination: ShipDestination.unknown, containers: c);
+    ShipQuote q(List<ShipContainer> c) => ShipQuote(row: row, publishedFee: '', direction: ShipDirection.import, gccCountry: 'AE', otherCountry: 'CN', mode: ShipMode.seaFcl, containers: c);
     expect(q(const []).complete, isFalse);
     expect(q(const [ShipContainer('40HC', 1), ShipContainer('20DV', null)]).complete, isFalse);
     expect(q(const [ShipContainer('40HC', 1), ShipContainer('20DV', 3)]).complete, isTrue);
@@ -116,15 +121,43 @@ void main() {
     expect(containerTypes.last.code, 'OTHER');
   });
 
+  test('export: from a GCC state to anywhere; never the same country at both ends', () {
+    ShipQuote q(ShipDirection d, String gcc, String other) =>
+        ShipQuote(row: row, publishedFee: '', direction: d, gccCountry: gcc, otherCountry: other, mode: ShipMode.air, weightKg: 300);
+    final e = q(ShipDirection.export, 'SA', 'SY').toJson('en');
+    expect(e['direction'], 'export');
+    expect(e['origin_country'], 'SA');
+    expect(e['destination_country'], 'SY');
+    expect(q(ShipDirection.import, 'SA', 'AE').complete, isTrue, reason: 'UAE → Saudi Arabia is an import into Saudi Arabia');
+    expect(q(ShipDirection.import, 'AE', 'AE').complete, isFalse);
+    expect(q(ShipDirection.export, 'AE', '').complete, isFalse);
+  });
+
+  test('countries: the six GCC states, the world in alphabetical order', () {
+    expect(gccCountries.map((c) => c.code), ['AE', 'SA', 'QA', 'KW', 'BH', 'OM']);
+    expect(worldCountries.map((c) => c.code).toSet().length, worldCountries.length, reason: 'no duplicates');
+    expect(worldCountries.length, greaterThan(190));
+    final en = countriesSorted('en').map((c) => c.en).toList();
+    expect(en.first, 'Afghanistan');
+    expect(en.last, 'Zimbabwe');
+    expect([...en]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())), en);
+    final ar = countriesSorted('ar').map((c) => c.ar).toList();
+    // «ال» and the hamza forms of alif are ignored when sorting
+    expect(ar.indexOf('أذربيجان'), lessThan(ar.indexOf('الأرجنتين')));
+    expect(ar.indexOf('الأرجنتين'), lessThan(ar.indexOf('إسبانيا')));
+    expect(ar.indexOf('الصين'), greaterThan(ar.indexOf('سوريا')));
+    expect(ar.last, 'اليونان');
+  });
+
   testWidgets('item page: the ship button only with the switch on', (t) async {
     SharedPreferences.setMockInitialValues({});
-    await open(t, const ItemScreen(code: '09011100'));
+    await open(t, const ItemScreen(code: '090111000000'));
     expect(find.byKey(const ValueKey('ship-this')), findsNothing);
 
     AppConfig.shipRequests = true;
-    await open(t, const ItemScreen(code: '09011100'));
+    await open(t, const ItemScreen(code: '090111000000'));
     expect(find.byKey(const ValueKey('ship-this')), findsOneWidget);
-    expect(find.text('اشحن هذه البضاعة إلى سوريا'), findsOneWidget);
+    expect(find.text('اشحن هذه البضاعة'), findsOneWidget);
     expect(find.text('اسأل ميرا عن هذا البند'), findsOneWidget);
   });
 
@@ -142,7 +175,7 @@ void main() {
     await open(
         t,
         ShipRequestScreen(
-          code: '09011100',
+          code: '090111000000',
           requests: ShipRequests(client: MiraClient(client: mock)),
           signedInAs: (_) => account,
           idToken: () async => 'tok-1',
@@ -151,57 +184,60 @@ void main() {
 
     expect(find.byType(AdSlot), findsNothing, reason: 'no ads on the request form');
     FilledButton send() => t.widget<FilledButton>(find.byKey(const ValueKey('ship-send')));
-    expect(send().onPressed, isNull, reason: 'no origin yet');
+    expect(send().onPressed, isNull, reason: 'no country yet');
+    expect(find.text('الإمارات العربية المتحدة'), findsOneWidget, reason: 'the UAE is the default GCC state');
     expect(find.textContaining('سنتواصل معك على'), findsOneWidget, reason: 'the account is not asked anything');
     expect(find.byKey(const ValueKey('ship-sign-in')), findsNothing);
 
-    await t.tap(find.byKey(const ValueKey('ship-origin')));
+    // import (the default): from anywhere → a GCC state
+    await t.tap(find.byKey(const ValueKey('ship-other')));
     await t.pumpAndSettle();
-    expect(find.text('سوريا'), findsNothing, reason: 'Syria is the destination, not an origin');
-    await t.tap(find.text('الإمارات'));
+    expect(find.text('أذربيجان'), findsOneWidget, reason: 'the world list, A→Z');
+    expect(find.text('الإمارات العربية المتحدة'), findsOneWidget, reason: 'the chosen GCC state is not offered again');
+    await t.enterText(find.byType(TextField).last, 'الصين');
+    await t.pumpAndSettle();
+    await t.tap(find.text('الصين').last);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('ship-gcc')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('السعودية').last);
     await t.pumpAndSettle();
     expect(send().onPressed, isNotNull);
 
     // a second container type: a drop-down line, removable
-    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2), reason: 'the GCC state + one container line');
     await t.tap(find.byKey(const ValueKey('ship-type-add')));
     await t.pumpAndSettle();
-    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
+    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(3));
     await t.tap(find.byType(DropdownButtonFormField<String>).last);
     await t.pumpAndSettle();
     await t.tap(find.text('20 قدم مبرّدة').last);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('ship-type-add')));
     await t.pumpAndSettle();
-    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(3));
+    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(4));
     await t.tap(find.byKey(const ValueKey('ship-type-remove-2')));
     await t.pumpAndSettle();
-    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
-
-    // arrival in Syria: a drop-down too
-    expect(find.text('طرطوس'), findsNothing, reason: 'not buttons any more');
-    await t.tap(find.byKey(const ValueKey('ship-dest')));
-    await t.pumpAndSettle();
-    await t.tap(find.text('طرطوس').last);
-    await t.pumpAndSettle();
+    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(3));
 
     send().onPressed!();
     await t.pumpAndSettle();
     expect(find.text('تعذّر الإرسال، حاول مرة أخرى.'), findsOneWidget);
     expect(send().onPressed, isNotNull, reason: 'the button is free again');
-    expect(find.text('الإمارات'), findsOneWidget, reason: 'the answers stay');
+    expect(find.text('الصين'), findsOneWidget, reason: 'the answers stay');
 
     send().onPressed!();
     await t.pumpAndSettle();
     expect(bodies, hasLength(2));
     expect(bodies[1]['request_key'], bodies[0]['request_key']);
     expect(bodies[1]['kind'], 'shipment_quote');
-    expect(bodies[1]['app'], 'tariff_sy');
+    expect(bodies[1]['app'], 'tariff_gcc');
     expect(bodies[1]['id_token'], 'tok-1', reason: 'the server checks who asks');
     expect(bodies[1]['visitor_id'], 'acct-u1');
-    expect((bodies[1]['quote'] as Map)['hs_code'], '09011100');
-    expect((bodies[1]['quote'] as Map)['origin_country'], 'AE');
-    expect((bodies[1]['quote'] as Map)['destination'], 'tartus');
+    expect((bodies[1]['quote'] as Map)['hs_code'], '090111000000');
+    expect((bodies[1]['quote'] as Map)['direction'], 'import');
+    expect((bodies[1]['quote'] as Map)['origin_country'], 'CN');
+    expect((bodies[1]['quote'] as Map)['destination_country'], 'SA');
     expect((bodies[1]['quote'] as Map)['containers'], [{'type': '40HC', 'count': 1}, {'type': '20RF', 'count': 1}]);
     expect(bodies[1]['visitor'], {'name': 'A', 'email': 'a@b.co', 'phone': '+971500000000'});
 
@@ -212,19 +248,23 @@ void main() {
     expect(Ads.quiet, isTrue, reason: 'no ads for 30 days after a request');
     final sent = await ShipHistory.load();
     expect(sent.single.number, 'MIR-77');
-    expect(sent.single.code, '09011100');
+    expect(sent.single.code, '090111000000');
+    expect((await SharedPreferences.getInstance()).getString('ship_last_route'), 'import|SA|CN');
   });
 
   testWidgets('only a signed-in account sends: a guest is asked to sign in, nothing is sent', (t) async {
-    SharedPreferences.setMockInitialValues({'ship_last_origin': 'TR'});
+    SharedPreferences.setMockInitialValues({'ship_last_route': 'export|QA|TR'});
     var calls = 0;
     final mock = MockClient((req) async {
       if (req.url.path.endsWith('/handoff')) calls++;
       return http.Response('{}', 200);
     });
-    await open(t, ShipRequestScreen(code: '09011100', requests: ShipRequests(client: MiraClient(client: mock))));
+    await open(t, ShipRequestScreen(code: '090111000000', requests: ShipRequests(client: MiraClient(client: mock))));
     await t.pumpAndSettle();
-    expect(find.text('تركيا'), findsOneWidget, reason: 'the last origin is remembered');
+    expect(find.text('تركيا'), findsOneWidget, reason: 'the last route is remembered');
+    expect(find.text('قطر'), findsOneWidget);
+    final export = t.widget<ChoiceChip>(find.ancestor(of: find.text('تصدير من الخليج'), matching: find.byType(ChoiceChip)));
+    expect(export.selected, isTrue);
     expect(find.byKey(const ValueKey('ship-send')), findsNothing);
     expect(find.byKey(const ValueKey('ship-sign-in')), findsOneWidget);
     expect(find.textContaining('سجّل الدخول بحسابك في Google أو Apple أو Facebook'), findsOneWidget);
@@ -237,7 +277,7 @@ void main() {
     await open(
         t,
         ShipRequestScreen(
-          code: '09011100',
+          code: '090111000000',
           signedInAs: (_) => const MiraLead(name: 'A', email: 'a@b.co', visitorId: 'acct-u2'),
           idToken: () async => 'tok',
         ));

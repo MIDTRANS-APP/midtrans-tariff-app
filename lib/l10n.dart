@@ -240,9 +240,14 @@ class S {
   String get pushDenied => _t('الإشعارات متوقفة في إعدادات الهاتف. فعّلها من الإعدادات ثم أعد المحاولة.',
       'Notifications are off in the phone settings. Turn them on there and try again.');
   // «اشحن هذه البضاعة» (phase 1 spec 2026-11-29). No AI wording, the company name exact.
-  String get shipThis => _t('اشحن هذه البضاعة إلى سوريا', 'Ship this to Syria');
-  String get shipByLine => _t('MIDTRANS SHIPPING AND SERVICES — شحن وتخليص إلى سوريا',
-      'MIDTRANS SHIPPING AND SERVICES — shipping and customs clearance to Syria');
+  String get shipThis => _t('اشحن هذه البضاعة', 'Ship this');
+  String get shipByLine => _t('MIDTRANS SHIPPING AND SERVICES — شحن وتخليص من الخليج وإليه',
+      'MIDTRANS SHIPPING AND SERVICES — shipping and customs clearance to and from the Gulf');
+  String get shipDirection => _t('نوع الشحنة', 'Shipment');
+  String get dirImport => _t('استيراد إلى الخليج', 'Import into the Gulf');
+  String get dirExport => _t('تصدير من الخليج', 'Export from the Gulf');
+  String get fromLabel => _t('من', 'From');
+  String get toLabel => _t('إلى', 'To');
   String get shipFormTitle => _t('طلب عرض سعر شحن', 'Shipping quote request');
   String get shipFrom => _t('بلد الشحن', 'Shipping from');
   String get shipFromPick => _t('اختر البلد', 'Choose the country');
@@ -258,18 +263,11 @@ class S {
   String get removeContainerType => _t('إزالة هذا النوع', 'Remove this type');
   String get weightKg => _t('الوزن (كغ)', 'Weight (kg)');
   String get volumeCbm => _t('الحجم (م³)', 'Volume (m³)');
-  String get shipTo => _t('الوصول في سوريا', 'Arriving in Syria');
-  String get destUnknown => _t('لا أعرف بعد — اقترحوا', 'Not sure yet — suggest one');
-  String get destLatakia => _t('اللاذقية', 'Latakia');
-  String get destTartus => _t('طرطوس', 'Tartus');
-  String get destDamascus => _t('دمشق', 'Damascus');
-  String get destAleppo => _t('حلب', 'Aleppo');
-  String get destOther => _t('أخرى', 'Other');
   String get moreDetails => _t('تفاصيل إضافية (اختياري)', 'More details (optional)');
   String get goodsValue => _t('قيمة البضاعة (اختياري)', 'Goods value (optional)');
   String get incoterm => _t('شروط التسليم (اختياري)', 'Incoterm (optional)');
   String get incotermUnknown => _t('لا أعرف', 'Not sure');
-  String get clearance => _t('التخليص الجمركي في سوريا', 'Customs clearance in Syria');
+  String get clearance => _t('التخليص الجمركي', 'Customs clearance');
   String get shipNotes => _t('ملاحظات (اختياري)', 'Notes (optional)');
   String get changeCode => _t('تغيير البند', 'Change the code');
   String shipContactAs(String who) => _t('سنتواصل معك على: $who', 'We will contact you at: $who');
@@ -291,7 +289,7 @@ class S {
   String get myRequests => _t('طلباتي', 'My requests');
   String get noRequests => _t('لم ترسل أي طلب شحن بعد.', 'No shipping requests yet.');
   String priceHint(String from, String size, String price) =>
-      _t('أسعار الشحن البحري من $from إلى سوريا تبدأ من $price للحاوية $size', 'Sea freight from $from to Syria starts at $price for a $size container');
+      _t('أسعار الشحن البحري من $from إلى الخليج تبدأ من $price للحاوية $size', 'Sea freight from $from to the Gulf starts at $price for a $size container');
   String chapter(String c) => _t('الفصل $c', 'Chapter $c');
   String copied(String c) => _t('تم نسخ $c', '$c copied');
 }
