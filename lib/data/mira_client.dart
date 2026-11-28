@@ -168,12 +168,21 @@ class MiraClient {
 
   /// A request for the team: MIRA's server gives it its number (the same number again
   /// for a retry with the same [requestKey]). Null when the server did not answer.
-  Future<MiraHandoff?> handoff(MiraLead lead, {required String lang, required String requestKey, String kind = 'staff'}) async {
+  /// [extra] adds fields to the body (the shipping quote request's `quote`, etc.).
+  Future<MiraHandoff?> handoff(MiraLead lead,
+      {required String lang, required String requestKey, String kind = 'staff', Map<String, Object?> extra = const {}}) async {
     try {
       final res = await _http
           .post(_api('/handoff'),
               headers: _headers,
-              body: jsonEncode({'session_id': await _session(), 'visitor': lead.visitor, 'lang': lang, 'kind': kind, 'request_key': requestKey}))
+              body: jsonEncode({
+                ...extra,
+                'session_id': await _session(),
+                'visitor': lead.visitor,
+                'lang': lang,
+                'kind': kind,
+                'request_key': requestKey,
+              }))
           .timeout(const Duration(seconds: 15));
       if (res.statusCode != 200) return null;
       final d = (jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>)['data'] as Map<String, dynamic>? ?? const {};

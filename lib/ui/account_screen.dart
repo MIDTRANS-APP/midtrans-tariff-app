@@ -4,9 +4,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../config.dart';
 import '../data/account.dart';
 import 'email_auth_screen.dart';
 import 'motion.dart';
+import 'ship_request_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -416,6 +418,7 @@ class _ProfileState extends State<_Profile> {
         ]),
         ),
       ),
+      if (AppConfig.shipRequests) const MyShipRequests(),
       GoldHeading(s.linkedWays),
       const _LinkedWays(),
       GoldHeading(s.settings),

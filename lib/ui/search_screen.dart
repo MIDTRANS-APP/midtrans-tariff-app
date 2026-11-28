@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../ads/ad_slot.dart';
 import '../app_state.dart';
+import '../data/funnel.dart';
 import '../data/tariff_models.dart';
 import '../l10n.dart';
 import 'account_screen.dart';
@@ -34,7 +35,13 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _onChanged(String v) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 220), () => setState(() => _query = v));
+    _debounce = Timer(const Duration(milliseconds: 220), () {
+      setState(() => _query = v);
+      if (v.trim().length >= 2) {
+        final n = AppScope.of(context).search(v).length;
+        if (n > 0) Funnel.search(n);
+      }
+    });
   }
 
   void _setQuery(String q) {

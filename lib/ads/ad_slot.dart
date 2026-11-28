@@ -21,6 +21,10 @@ class NoAds extends AdProvider {
 class Ads {
   /// Set once in main() for the store build being made.
   static AdProvider provider = const NoAds();
+
+  /// No ads until then: set after a shipping request (spec §10.3, 30 days).
+  static DateTime? quietUntil;
+  static bool get quiet => quietUntil != null && DateTime.now().isBefore(quietUntil!);
 }
 
 class AdSlot extends StatelessWidget {
@@ -28,5 +32,5 @@ class AdSlot extends StatelessWidget {
   final AdPlacement placement;
 
   @override
-  Widget build(BuildContext context) => Ads.provider.banner(context, placement);
+  Widget build(BuildContext context) => Ads.quiet ? const SizedBox.shrink() : Ads.provider.banner(context, placement);
 }

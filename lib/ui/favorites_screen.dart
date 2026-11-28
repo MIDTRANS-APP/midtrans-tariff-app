@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../config.dart';
+import 'ship_request_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -28,7 +30,20 @@ class FavoritesScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                   children: [
                     for (final code in app.favorites.codes)
-                      if (app.byCode(code) case final row?) Padding(padding: const EdgeInsets.only(bottom: 10), child: RowTile(row)),
+                      if (app.byCode(code) case final row?)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: !AppConfig.shipRequests
+                              ? RowTile(row)
+                              : Row(children: [
+                                  Expanded(child: RowTile(row)),
+                                  IconButton(
+                                    tooltip: s.shipThis,
+                                    icon: const Icon(Icons.local_shipping_outlined, color: AppColors.gold),
+                                    onPressed: () => openShipRequest(context, row.code, entry: 'favorites'),
+                                  ),
+                                ]),
+                        ),
                   ],
                 ),
         );
