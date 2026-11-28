@@ -246,6 +246,8 @@ class S {
   String get shipDirection => _t('نوع الشحنة', 'Shipment');
   String get dirImport => _t('استيراد إلى الخليج', 'Import into the Gulf');
   String get dirExport => _t('تصدير من الخليج', 'Export from the Gulf');
+  String get landNote => _t('الشحن البري: أوروبا وتركيا ومصر وسوريا والأردن ولبنان والعراق، وبين دول الخليج.',
+      'Land freight: Europe, Türkiye, Egypt, Syria, Jordan, Lebanon, Iraq, and between the GCC states.');
   String get fromLabel => _t('من', 'From');
   String get toLabel => _t('إلى', 'To');
   String get shipFormTitle => _t('طلب عرض سعر شحن', 'Shipping quote request');

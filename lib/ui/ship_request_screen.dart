@@ -209,7 +209,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
-      builder: (_) => _CountryPicker(lang: lang, hint: s.shipFromPick, exclude: _gcc),
+      builder: (_) => _CountryPicker(lang: lang, hint: s.shipFromPick, exclude: _gcc, landOnly: _mode == ShipMode.land),
     );
     if (picked != null) setState(() => _other = picked);
   }
@@ -307,6 +307,17 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
               ]),
             ),
           ),
+          // the method first (owner 2026-11-29): land narrows the countries on offer
+          GoldHeading(s.shipMode),
+          chips([(ShipMode.seaFcl, s.modeFcl), (ShipMode.seaLcl, s.modeLcl), (ShipMode.air, s.modeAir), (ShipMode.land, s.modeLand)], _mode, (v) {
+            _mode = v;
+            if (v == ShipMode.land && _other.isNotEmpty && !landCountries.contains(_other)) _other = '';
+          }),
+          if (_mode == ShipMode.land)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(s.landNote, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.6)),
+            ),
           GoldHeading(s.shipDirection),
           chips([(ShipDirection.import, s.dirImport), (ShipDirection.export, s.dirExport)], _direction, (v) => _direction = v),
           const SizedBox(height: 14),
@@ -343,9 +354,6 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
               ),
             const SizedBox(height: 12),
           ],
-          GoldHeading(s.shipMode),
-          chips([(ShipMode.seaFcl, s.modeFcl), (ShipMode.seaLcl, s.modeLcl), (ShipMode.air, s.modeAir), (ShipMode.land, s.modeLand)], _mode,
-              (v) => _mode = v),
           GoldHeading(s.shipQty),
           if (_mode == ShipMode.seaFcl) ...[
             for (var i = 0; i < _lines.length; i++) ...[
@@ -592,7 +600,10 @@ class MyShipRequests extends StatelessWidget {
 }
 
 class _CountryPicker extends StatefulWidget {
-  const _CountryPicker({required this.lang, required this.hint, required this.exclude});
+  const _CountryPicker({required this.lang, required this.hint, required this.exclude, this.landOnly = false});
+
+  /// Land freight: only the countries trucks serve (owner 2026-11-29).
+  final bool landOnly;
   final String lang;
   final String hint;
 
@@ -611,6 +622,7 @@ class _CountryPickerState extends State<_CountryPicker> {
     final q = _q.trim().toLowerCase();
     final list = countriesSorted(widget.lang)
         .where((c) => c.code != widget.exclude)
+        .where((c) => !widget.landOnly || landCountries.contains(c.code))
         .where((c) => q.isEmpty || c.ar.contains(q) || c.en.toLowerCase().contains(q))
         .toList();
     return SafeArea(

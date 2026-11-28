@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
+import 'countries.dart';
 import 'mira_client.dart';
 import 'tariff_models.dart';
 
@@ -121,6 +122,7 @@ class ShipQuote {
       gccCountry.isNotEmpty &&
       otherCountry.isNotEmpty &&
       gccCountry != otherCountry &&
+      (mode != ShipMode.land || landCountries.contains(otherCountry)) &&
       (mode == ShipMode.seaFcl ? containers.isNotEmpty && containers.every((c) => (c.count ?? 0) > 0) : (weightKg ?? 0) > 0);
 
   Map<String, Object?> toJson(String lang) => {

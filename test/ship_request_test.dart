@@ -133,6 +133,39 @@ void main() {
     expect(q(ShipDirection.export, 'AE', '').complete, isFalse);
   });
 
+  test('land freight: only Europe, Türkiye, Egypt, Syria, Jordan, Lebanon, Iraq and the GCC', () {
+    ShipQuote q(String other, {String gcc = 'AE'}) =>
+        ShipQuote(row: row, publishedFee: '', direction: ShipDirection.import, gccCountry: gcc, otherCountry: other, mode: ShipMode.land, weightKg: 5000);
+    for (final ok in ['DE', 'TR', 'EG', 'SY', 'JO', 'LB', 'IQ', 'SA']) {
+      expect(q(ok).complete, isTrue, reason: ok);
+    }
+    for (final no in ['CN', 'IN', 'US', 'IR']) {
+      expect(q(no).complete, isFalse, reason: no);
+    }
+    expect(landCountries.every((c) => countryByCode(c) != null), isTrue, reason: 'every land code is a known country');
+  });
+
+  testWidgets('the method comes first; land narrows the country list', (t) async {
+    SharedPreferences.setMockInitialValues({'ship_last_route': 'import|AE|CN'});
+    await open(t, ShipRequestScreen(code: '090111000000', signedInAs: (_) => account, idToken: () async => 'tok'));
+    await t.pumpAndSettle();
+    final method = t.getTopLeft(find.text('طريقة الشحن')).dy;
+    expect(method, lessThan(t.getTopLeft(find.text('نوع الشحنة')).dy), reason: 'method above the route');
+    expect(find.text('الصين'), findsOneWidget);
+    await t.tap(find.text('بري'));
+    await t.pumpAndSettle();
+    expect(find.text('الصين'), findsNothing, reason: 'China is not served by land: cleared');
+    expect(find.textContaining('الشحن البري: أوروبا وتركيا ومصر'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('ship-other')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'الصين');
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'الصين'), findsNothing);
+    await t.enterText(find.byType(TextField).last, 'تركيا');
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'تركيا'), findsOneWidget);
+  });
+
   test('countries: the six GCC states, the world in alphabetical order', () {
     expect(gccCountries.map((c) => c.code), ['AE', 'SA', 'QA', 'KW', 'BH', 'OM']);
     expect(worldCountries.map((c) => c.code).toSet().length, worldCountries.length, reason: 'no duplicates');

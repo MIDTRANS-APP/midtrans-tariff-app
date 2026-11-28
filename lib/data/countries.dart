@@ -18,6 +18,19 @@ const gccCountries = <Country>[
   Country('OM', 'عُمان', 'Oman'),
 ];
 
+/// Land freight only to and from these (owner 2026-11-29): Europe, Türkiye, Egypt, Syria,
+/// Jordan, Lebanon, Iraq, and between the GCC states.
+const landCountries = <String>{
+  // Europe
+  'AL', 'AD', 'AT', 'BY', 'BE', 'BA', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IS', 'IE', 'IT',
+  'XK', 'LV', 'LI', 'LT', 'LU', 'MT', 'MD', 'MC', 'ME', 'NL', 'MK', 'NO', 'PL', 'PT', 'RO', 'RU', 'SM', 'RS', 'SK', 'SI',
+  'ES', 'SE', 'CH', 'UA', 'GB',
+  // the region
+  'TR', 'EG', 'SY', 'JO', 'LB', 'IQ',
+  // the GCC
+  'AE', 'SA', 'QA', 'KW', 'BH', 'OM',
+};
+
 bool isGcc(String code) => gccCountries.any((c) => c.code == code);
 
 Country? countryByCode(String code) => worldCountries.where((c) => c.code == code).firstOrNull;
