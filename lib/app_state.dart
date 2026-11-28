@@ -25,10 +25,9 @@ class AppState extends ChangeNotifier {
   String lang = 'ar';
   Object? loadError;
 
-  /// The freight prices strip: off until the person says yes, asked once on first
-  /// launch, switchable in settings (owner 2026-10-28).
-  bool showRates = false;
-  bool ratesAsked = false;
+  /// The freight prices strip: on by default, no question (owner 2026-11-29); switchable in settings.
+  bool showRates = true;
+  bool ratesAsked = true;
 
   S get s => S(lang);
   bool get ready => data != null;
@@ -45,8 +44,8 @@ class AppState extends ChangeNotifier {
   Future<void> start() async {
     final prefs = await SharedPreferences.getInstance();
     lang = prefs.getString('lang') ?? 'ar';
-    showRates = prefs.getBool('show_rates') ?? false;
-    ratesAsked = prefs.getBool('rates_asked') ?? false;
+    showRates = prefs.getBool('show_rates') ?? true;
+    ratesAsked = prefs.getBool('rates_asked') ?? true;
     await favorites.load();
     unawaited(push.start(lang));
     unawaited(account.start(lang));
