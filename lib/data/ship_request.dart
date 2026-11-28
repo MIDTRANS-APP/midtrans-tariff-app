@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
+import 'countries.dart';
 import 'mira_client.dart';
 import 'tariff_models.dart';
 
@@ -112,6 +113,8 @@ class ShipQuote {
   /// container, the weight otherwise) and the arrival in Syria (unknown is an answer).
   bool get complete =>
       originCountry.isNotEmpty &&
+      originCountry != 'SY' &&
+      (mode != ShipMode.land || landCountries.contains(originCountry)) &&
       (mode == ShipMode.seaFcl ? containers.isNotEmpty && containers.every((c) => (c.count ?? 0) > 0) : (weightKg ?? 0) > 0);
 
   Map<String, Object?> toJson(String lang) => {

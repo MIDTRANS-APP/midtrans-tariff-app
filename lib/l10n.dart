@@ -228,6 +228,8 @@ class S {
       'MIDTRANS SHIPPING AND SERVICES — shipping and customs clearance to Syria');
   String get shipFormTitle => _t('طلب عرض سعر شحن', 'Shipping quote request');
   String get shipFrom => _t('بلد الشحن', 'Shipping from');
+  String get landNote => _t('الشحن البري إلى سوريا: من أوروبا وتركيا ومصر والأردن ولبنان والعراق ودول الخليج.',
+      'Land freight to Syria: from Europe, Türkiye, Egypt, Jordan, Lebanon, Iraq and the GCC states.');
   String get shipFromPick => _t('اختر البلد', 'Choose the country');
   String get shipMode => _t('طريقة الشحن', 'Shipping method');
   String get modeFcl => _t('بحري — حاوية كاملة', 'Sea — full container');

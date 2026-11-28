@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:midtrans_tariff/ads/ad_slot.dart';
 import 'package:midtrans_tariff/app_state.dart';
 import 'package:midtrans_tariff/config.dart';
+import 'package:midtrans_tariff/data/countries.dart';
 import 'package:midtrans_tariff/data/mira_client.dart';
 import 'package:midtrans_tariff/data/money.dart';
 import 'package:midtrans_tariff/data/ship_request.dart';
@@ -116,6 +117,41 @@ void main() {
     expect(containerTypes.last.code, 'OTHER');
   });
 
+  test('land freight into Syria: Europe, Türkiye, Egypt, Jordan, Lebanon, Iraq and the GCC only', () {
+    ShipQuote q(String origin, ShipMode mode) => ShipQuote(
+        row: row, publishedFee: '', originCountry: origin, mode: mode, destination: ShipDestination.unknown, weightKg: 5000,
+        containers: const [ShipContainer('40HC', 1)]);
+    for (final ok in ['DE', 'TR', 'EG', 'JO', 'LB', 'IQ', 'AE', 'SA']) {
+      expect(q(ok, ShipMode.land).complete, isTrue, reason: ok);
+    }
+    for (final no in ['CN', 'IN', 'US']) {
+      expect(q(no, ShipMode.land).complete, isFalse, reason: no);
+      expect(q(no, ShipMode.seaFcl).complete, isTrue, reason: 'by sea: $no');
+    }
+    expect(q('SY', ShipMode.air).complete, isFalse, reason: 'Syria is the destination');
+  });
+
+  testWidgets('the method comes first; land narrows the origin list', (t) async {
+    SharedPreferences.setMockInitialValues({'ship_last_origin': 'CN'});
+    await open(t, ShipRequestScreen(code: '09011100', signedInAs: (_) => account, idToken: () async => 'tok'));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(find.text('طريقة الشحن')).dy, lessThan(t.getTopLeft(find.text('بلد الشحن')).dy));
+    expect(find.text('الصين'), findsOneWidget);
+    await t.tap(find.text('بري'));
+    await t.pumpAndSettle();
+    expect(find.text('الصين'), findsNothing, reason: 'not served by land: cleared');
+    expect(find.textContaining('الشحن البري إلى سوريا'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('ship-origin')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'الصين');
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'الصين'), findsNothing);
+    await t.enterText(find.byType(TextField).last, 'الأردن');
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'الأردن'), findsOneWidget);
+    expect(landCountries.contains('SY'), isTrue, reason: 'shared list; Syria is removed as the destination');
+  });
+
   testWidgets('item page: the ship button only with the switch on', (t) async {
     SharedPreferences.setMockInitialValues({});
     await open(t, const ItemScreen(code: '09011100'));
@@ -158,7 +194,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('ship-origin')));
     await t.pumpAndSettle();
     expect(find.text('سوريا'), findsNothing, reason: 'Syria is the destination, not an origin');
-    await t.tap(find.text('الإمارات'));
+    await t.tap(find.text('الإمارات العربية المتحدة'));
     await t.pumpAndSettle();
     expect(send().onPressed, isNotNull);
 
@@ -189,7 +225,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('تعذّر الإرسال، حاول مرة أخرى.'), findsOneWidget);
     expect(send().onPressed, isNotNull, reason: 'the button is free again');
-    expect(find.text('الإمارات'), findsOneWidget, reason: 'the answers stay');
+    expect(find.text('الإمارات العربية المتحدة'), findsOneWidget, reason: 'the answers stay');
 
     send().onPressed!();
     await t.pumpAndSettle();

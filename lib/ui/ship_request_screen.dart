@@ -8,7 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../ads/ad_slot.dart';
 import '../app_state.dart';
 import '../config.dart';
-import '../data/dial_codes.dart';
+import '../data/countries.dart';
 import '../data/fee_text.dart';
 import '../data/funnel.dart';
 import '../data/mira_client.dart';
@@ -201,7 +201,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
-      builder: (_) => _CountryPicker(ar: ar, hint: s.shipFromPick),
+      builder: (_) => _CountryPicker(lang: ar ? 'ar' : 'en', hint: s.shipFromPick, landOnly: _mode == ShipMode.land),
     );
     if (picked != null) setState(() => _origin = picked);
   }
@@ -218,7 +218,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
 
   String? _priceHint(S s, bool ar) {
     if (!AppConfig.shipPriceHint || _mode != ShipMode.seaFcl || _origin.isEmpty) return null;
-    final country = dialCodes.where((c) => c.code == _origin).firstOrNull;
+    final country = countryByCode(_origin);
     if (country == null) return null;
     final first = containerType(_lines.first.type);
     final rateKey = first?.rateKey;
@@ -229,7 +229,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
         .toList()
       ..sort((a, b) => a.priceUsd.compareTo(b.priceUsd));
     if (match.isEmpty) return null;
-    return s.priceHint(ar ? country.ar : country.en, first!.label(ar ? 'ar' : 'en'), usd(match.first.priceUsd));
+    return s.priceHint(country.name(ar ? 'ar' : 'en'), first!.label(ar ? 'ar' : 'en'), usd(match.first.priceUsd));
   }
 
   @override
@@ -242,7 +242,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
     final quote = _quote(app);
     final ready = quote != null && quote.complete;
     final known = _accountLead(app);
-    final origin = dialCodes.where((c) => c.code == _origin).firstOrNull;
+    final origin = countryByCode(_origin);
     final hint = _priceHint(s, ar);
 
     InputDecoration deco(String label, {String? prefix}) => InputDecoration(
@@ -298,17 +298,25 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
               ]),
             ),
           ),
+          // the method first (owner 2026-11-29): land narrows the countries on offer
+          GoldHeading(s.shipMode),
+          chips([(ShipMode.seaFcl, s.modeFcl), (ShipMode.seaLcl, s.modeLcl), (ShipMode.air, s.modeAir), (ShipMode.land, s.modeLand)], _mode, (v) {
+            _mode = v;
+            if (v == ShipMode.land && _origin.isNotEmpty && !landCountries.contains(_origin)) _origin = '';
+          }),
+          if (_mode == ShipMode.land)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(s.landNote, style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.6)),
+            ),
           GoldHeading(s.shipFrom),
           OutlinedButton(
             key: const ValueKey('ship-origin'),
             onPressed: _busy ? null : () => _pickOrigin(s, ar),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), alignment: AlignmentDirectional.centerStart),
-            child: Text(origin == null ? s.shipFromPick : (ar ? origin.ar : origin.en),
+            child: Text(origin == null ? s.shipFromPick : origin.name(app.lang),
                 style: TextStyle(color: origin == null ? AppColors.muted : AppColors.text)),
           ),
-          GoldHeading(s.shipMode),
-          chips([(ShipMode.seaFcl, s.modeFcl), (ShipMode.seaLcl, s.modeLcl), (ShipMode.air, s.modeAir), (ShipMode.land, s.modeLand)], _mode,
-              (v) => _mode = v),
           GoldHeading(s.shipQty),
           if (_mode == ShipMode.seaFcl) ...[
             for (var i = 0; i < _lines.length; i++) ...[
@@ -574,9 +582,12 @@ class MyShipRequests extends StatelessWidget {
 }
 
 class _CountryPicker extends StatefulWidget {
-  const _CountryPicker({required this.ar, required this.hint});
-  final bool ar;
+  const _CountryPicker({required this.lang, required this.hint, this.landOnly = false});
+  final String lang;
   final String hint;
+
+  /// Land freight: only the countries trucks serve (owner 2026-11-29).
+  final bool landOnly;
 
   @override
   State<_CountryPicker> createState() => _CountryPickerState();
@@ -588,7 +599,12 @@ class _CountryPickerState extends State<_CountryPicker> {
   @override
   Widget build(BuildContext context) {
     final q = _q.trim().toLowerCase();
-    final list = dialCodes.where((c) => c.code != 'SY').where((c) => q.isEmpty || c.ar.contains(q) || c.en.toLowerCase().contains(q)).toList();
+    // the world A→Z, Syria left out (it is the destination)
+    final list = countriesSorted(widget.lang)
+        .where((c) => c.code != 'SY')
+        .where((c) => !widget.landOnly || landCountries.contains(c.code))
+        .where((c) => q.isEmpty || c.ar.contains(q) || c.en.toLowerCase().contains(q))
+        .toList();
     return SafeArea(
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.75,
@@ -603,7 +619,7 @@ class _CountryPickerState extends State<_CountryPicker> {
           ),
           Expanded(
             child: ListView(children: [
-              for (final c in list) ListTile(title: Text(widget.ar ? c.ar : c.en), onTap: () => Navigator.of(context).pop(c.code)),
+              for (final c in list) ListTile(title: Text(c.name(widget.lang)), onTap: () => Navigator.of(context).pop(c.code)),
             ]),
           ),
         ]),
