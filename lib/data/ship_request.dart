@@ -43,7 +43,41 @@ enum Incoterm {
   final String wire;
 }
 
-const containerSizes = ['20', '40', '40HC'];
+/// Container types for a full-container request (owner 2026-11-29: a drop-down, and more
+/// than one type in a request). [rateKey] matches the public price list's container size.
+class ContainerType {
+  const ContainerType(this.code, this.ar, this.en, {this.rateKey});
+  final String code;
+  final String ar;
+  final String en;
+  final String? rateKey;
+  String label(String lang) => lang == 'en' ? en : ar;
+}
+
+const containerTypes = <ContainerType>[
+  ContainerType('20DV', '20 قدم عادية', '20′ Dry', rateKey: '20'),
+  ContainerType('40DV', '40 قدم عادية', '40′ Dry', rateKey: '40'),
+  ContainerType('40HC', '40 قدم مرتفعة \u2066HC\u2069', '40′ High Cube', rateKey: '40HC'),
+  ContainerType('45HC', '45 قدم مرتفعة \u2066HC\u2069', '45′ High Cube'),
+  ContainerType('20RF', '20 قدم مبرّدة', '20′ Reefer'),
+  ContainerType('40RH', '40 قدم مبرّدة مرتفعة', '40′ Reefer High Cube'),
+  ContainerType('20OT', '20 قدم مفتوحة السقف', '20′ Open Top'),
+  ContainerType('40OT', '40 قدم مفتوحة السقف', '40′ Open Top'),
+  ContainerType('20FR', '20 قدم مسطّحة \u2066Flat Rack\u2069', '20′ Flat Rack'),
+  ContainerType('40FR', '40 قدم مسطّحة \u2066Flat Rack\u2069', '40′ Flat Rack'),
+  ContainerType('20TK', '20 قدم صهريج \u2066ISO Tank\u2069', '20′ ISO Tank'),
+  ContainerType('OTHER', 'نوع آخر — اذكره في الملاحظات', 'Other — describe it in the notes'),
+];
+
+ContainerType? containerType(String code) => containerTypes.where((c) => c.code == code).firstOrNull;
+
+/// One line of a full-container request: the type and how many.
+class ShipContainer {
+  const ShipContainer(this.type, this.count);
+  final String type;
+  final int? count;
+  Map<String, Object?> toJson() => {'type': type, 'count': count};
+}
 
 /// What the visitor asked for. Numbers are kept as typed (no rounding, no conversion).
 class ShipQuote {
@@ -53,8 +87,7 @@ class ShipQuote {
     required this.originCountry,
     required this.mode,
     required this.destination,
-    this.containerSize = '40HC',
-    this.containerCount,
+    this.containers = const [],
     this.weightKg,
     this.volumeCbm,
     this.goodsValueUsd,
@@ -70,8 +103,7 @@ class ShipQuote {
   final String originCountry; // ISO code
   final ShipMode mode;
   final ShipDestination destination;
-  final String containerSize;
-  final int? containerCount;
+  final List<ShipContainer> containers;
   final num? weightKg;
   final num? volumeCbm;
   final num? goodsValueUsd;
@@ -83,7 +115,7 @@ class ShipQuote {
   /// container, the weight otherwise) and the arrival in Syria (unknown is an answer).
   bool get complete =>
       originCountry.isNotEmpty &&
-      (mode == ShipMode.seaFcl ? (containerCount ?? 0) > 0 : (weightKg ?? 0) > 0);
+      (mode == ShipMode.seaFcl ? containers.isNotEmpty && containers.every((c) => (c.count ?? 0) > 0) : (weightKg ?? 0) > 0);
 
   Map<String, Object?> toJson(String lang) => {
         'hs_code': row.code,
@@ -93,7 +125,7 @@ class ShipQuote {
         'tariff_reviewed': row.lastReviewed,
         'origin_country': originCountry,
         'mode': mode.wire,
-        'containers': mode == ShipMode.seaFcl ? [{'size': containerSize, 'count': containerCount}] : const [],
+        'containers': mode == ShipMode.seaFcl ? [for (final c in containers) c.toJson()] : const [],
         'weight_kg': mode == ShipMode.seaFcl ? null : weightKg,
         'volume_cbm': mode == ShipMode.seaLcl || mode == ShipMode.air ? volumeCbm : null,
         'goods_value': goodsValueUsd == null ? null : {'currency': 'USD', 'amount': goodsValueUsd},

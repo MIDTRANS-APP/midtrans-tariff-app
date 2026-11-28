@@ -235,8 +235,10 @@ class S {
   String get modeAir => _t('جوي', 'Air');
   String get modeLand => _t('بري', 'Land');
   String get shipQty => _t('الكمية', 'Quantity');
-  String get containerCount => _t('عدد الحاويات', 'Number of containers');
-  String get containerSize => _t('حجم الحاوية', 'Container size');
+  String get containerCount => _t('العدد', 'Count');
+  String get containerType => _t('نوع الحاوية', 'Container type');
+  String get addContainerType => _t('أضف نوع حاوية آخر', 'Add another container type');
+  String get removeContainerType => _t('إزالة هذا النوع', 'Remove this type');
   String get weightKg => _t('الوزن (كغ)', 'Weight (kg)');
   String get volumeCbm => _t('الحجم (م³)', 'Volume (m³)');
   String get shipTo => _t('الوصول في سوريا', 'Arriving in Syria');
@@ -272,7 +274,7 @@ class S {
   String get myRequests => _t('طلباتي', 'My requests');
   String get noRequests => _t('لم ترسل أي طلب شحن بعد.', 'No shipping requests yet.');
   String priceHint(String from, String size, String price) =>
-      _t('أسعار الشحن البحري من $from إلى سوريا تبدأ من $price للحاوية $size′', 'Sea freight from $from to Syria starts at $price for a $size′ container');
+      _t('أسعار الشحن البحري من $from إلى سوريا تبدأ من $price للحاوية $size', 'Sea freight from $from to Syria starts at $price for a $size container');
   String chapter(String c) => _t('الفصل $c', 'Chapter $c');
   String copied(String c) => _t('تم نسخ $c', '$c copied');
 }

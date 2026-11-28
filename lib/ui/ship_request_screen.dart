@@ -53,10 +53,9 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
   String _origin = '';
   ShipMode _mode = ShipMode.seaFcl;
   ShipDestination _dest = ShipDestination.unknown;
-  String _size = '40HC';
+  final _lines = <_ContainerLine>[_ContainerLine('40HC', '1')];
   Incoterm _incoterm = Incoterm.unknown;
   bool _clearance = true;
-  final _count = TextEditingController(text: '1');
   final _weight = TextEditingController();
   final _volume = TextEditingController();
   final _value = TextEditingController();
@@ -74,7 +73,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_count, _weight, _volume, _value, _notes]) {
+    for (final c in [_weight, _volume, _value, _notes, for (final l in _lines) l.count]) {
       c.addListener(_changed);
     }
     _loadLastOrigin();
@@ -97,7 +96,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
 
   @override
   void dispose() {
-    for (final c in [_count, _weight, _volume, _value, _notes]) {
+    for (final c in [_weight, _volume, _value, _notes, for (final l in _lines) l.count]) {
       c.dispose();
     }
     super.dispose();
@@ -120,15 +119,16 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
   ShipQuote? _quote(AppState app) {
     final row = app.byCode(_code);
     if (row == null) return null;
-    final count = parseAmount(_count.text);
     return ShipQuote(
       row: row,
       publishedFee: feeSummary(row, app.lang).headline,
       originCountry: _origin,
       mode: _mode,
       destination: _dest,
-      containerSize: _size,
-      containerCount: count == null || count != count.truncate() ? null : count.toInt(),
+      containers: [
+        for (final l in _lines)
+          ShipContainer(l.type, switch (parseAmount(l.count.text)) { final n? when n == n.truncate() => n.toInt(), _ => null }),
+      ],
       weightKg: parseAmount(_weight.text),
       volumeCbm: parseAmount(_volume.text),
       goodsValueUsd: parseAmount(_value.text),
@@ -220,13 +220,16 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
     if (!AppConfig.shipPriceHint || _mode != ShipMode.seaFcl || _origin.isEmpty) return null;
     final country = dialCodes.where((c) => c.code == _origin).firstOrNull;
     if (country == null) return null;
+    final first = containerType(_lines.first.type);
+    final rateKey = first?.rateKey;
+    if (rateKey == null) return null;
     String norm(String v) => v.toUpperCase().replaceAll(RegExp(r'[^0-9A-Z]'), '');
     final match = _rates
-        .where((r) => r.toSyria && r.originCountry.toLowerCase() == country.en.toLowerCase() && norm(r.container) == norm(_size))
+        .where((r) => r.toSyria && r.originCountry.toLowerCase() == country.en.toLowerCase() && norm(r.container) == norm(rateKey))
         .toList()
       ..sort((a, b) => a.priceUsd.compareTo(b.priceUsd));
     if (match.isEmpty) return null;
-    return s.priceHint(ar ? country.ar : country.en, _size, usd(match.first.priceUsd));
+    return s.priceHint(ar ? country.ar : country.en, first!.label(ar ? 'ar' : 'en'), usd(match.first.priceUsd));
   }
 
   @override
@@ -308,11 +311,55 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
               (v) => _mode = v),
           GoldHeading(s.shipQty),
           if (_mode == ShipMode.seaFcl) ...[
-            number(_count, s.containerCount),
-            const SizedBox(height: 10),
-            Text(s.containerSize, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-            const SizedBox(height: 6),
-            chips([for (final c in containerSizes) (c, c == '40HC' ? "\u206640′ HC\u2069" : '$c′')], _size, (v) => _size = v),
+            for (var i = 0; i < _lines.length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              Row(key: ObjectKey(_lines[i]), crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('ship-type-$i'),
+                    initialValue: _lines[i].type,
+                    isExpanded: true,
+                    decoration: deco(s.containerType),
+                    items: [
+                      for (final c in containerTypes)
+                        DropdownMenuItem(value: c.code, child: Text(c.label(app.lang), overflow: TextOverflow.ellipsis)),
+                    ],
+                    onChanged: _busy ? null : (v) => setState(() => _lines[i].type = v ?? _lines[i].type),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(width: 84, child: number(_lines[i].count, s.containerCount)),
+                if (_lines.length > 1)
+                  IconButton(
+                    key: ValueKey('ship-type-remove-$i'),
+                    tooltip: s.removeContainerType,
+                    icon: const Icon(Icons.close, color: AppColors.muted),
+                    onPressed: _busy
+                        ? null
+                        : () {
+                            final gone = _lines[i];
+                            setState(() => _lines.remove(gone));
+                            WidgetsBinding.instance.addPostFrameCallback((_) => gone.count.dispose());
+                          },
+                  ),
+              ]),
+            ],
+            if (_lines.length < 6)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: const ValueKey('ship-type-add'),
+                  icon: const Icon(Icons.add, color: AppColors.gold, size: 18),
+                  label: Text(s.addContainerType, style: const TextStyle(color: AppColors.goldText)),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                            final used = {for (final l in _lines) l.type};
+                            final next = containerTypes.firstWhere((c) => !used.contains(c.code), orElse: () => containerTypes.last).code;
+                            _lines.add(_ContainerLine(next, '1')..count.addListener(_changed));
+                          }),
+                ),
+              ),
             if (hint != null)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -423,6 +470,12 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
       ),
     );
   }
+}
+
+class _ContainerLine {
+  _ContainerLine(this.type, String count) : count = TextEditingController(text: count);
+  String type;
+  final TextEditingController count;
 }
 
 /// «وصل طلبك»: the number, when the team replies, WhatsApp. No ads.

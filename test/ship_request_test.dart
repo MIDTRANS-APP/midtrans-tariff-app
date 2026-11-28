@@ -69,7 +69,7 @@ void main() {
         originCountry: 'CN',
         mode: ShipMode.seaFcl,
         destination: ShipDestination.latakia,
-        containerCount: 2,
+        containers: const [ShipContainer('40HC', 2), ShipContainer('20RF', 1)],
         goodsValueUsd: 7884.5,
       );
       expect(q.complete, isTrue);
@@ -77,7 +77,7 @@ void main() {
       expect(j['hs_code'], '09011100');
       expect(j['hs_display'], row.displayCode);
       expect(j['mode'], 'sea_fcl');
-      expect(j['containers'], [{'size': '40HC', 'count': 2}]);
+      expect(j['containers'], [{'type': '40HC', 'count': 2}, {'type': '20RF', 'count': 1}]);
       expect(j['weight_kg'], isNull);
       expect(j['goods_value'], {'currency': 'USD', 'amount': 7884.5});
       expect(j['destination'], 'latakia');
@@ -105,6 +105,15 @@ void main() {
         }
       }
     });
+  });
+
+  test('container types: a full container needs every line counted', () {
+    ShipQuote q(List<ShipContainer> c) => ShipQuote(row: row, publishedFee: '', originCountry: 'CN', mode: ShipMode.seaFcl, destination: ShipDestination.unknown, containers: c);
+    expect(q(const []).complete, isFalse);
+    expect(q(const [ShipContainer('40HC', 1), ShipContainer('20DV', null)]).complete, isFalse);
+    expect(q(const [ShipContainer('40HC', 1), ShipContainer('20DV', 3)]).complete, isTrue);
+    expect(containerTypes.map((c) => c.code).toSet().length, containerTypes.length, reason: 'codes are unique');
+    expect(containerTypes.last.code, 'OTHER');
   });
 
   testWidgets('item page: the ship button only with the switch on', (t) async {
@@ -153,6 +162,22 @@ void main() {
     await t.pumpAndSettle();
     expect(send().onPressed, isNotNull);
 
+    // a second container type: a drop-down line, removable
+    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('ship-type-add')));
+    await t.pumpAndSettle();
+    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
+    await t.tap(find.byType(DropdownButtonFormField<String>).last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('20 قدم مبرّدة').last);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('ship-type-add')));
+    await t.pumpAndSettle();
+    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(3));
+    await t.tap(find.byKey(const ValueKey('ship-type-remove-2')));
+    await t.pumpAndSettle();
+    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
+
     send().onPressed!();
     await t.pumpAndSettle();
     expect(find.text('تعذّر الإرسال، حاول مرة أخرى.'), findsOneWidget);
@@ -169,6 +194,7 @@ void main() {
     expect(bodies[1]['visitor_id'], 'acct-u1');
     expect((bodies[1]['quote'] as Map)['hs_code'], '09011100');
     expect((bodies[1]['quote'] as Map)['origin_country'], 'AE');
+    expect((bodies[1]['quote'] as Map)['containers'], [{'type': '40HC', 'count': 1}, {'type': '20RF', 'count': 1}]);
     expect(bodies[1]['visitor'], {'name': 'A', 'email': 'a@b.co', 'phone': '+971500000000'});
 
     expect(find.text('MIR-77'), findsOneWidget);
