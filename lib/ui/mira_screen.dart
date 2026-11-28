@@ -316,7 +316,19 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final q in s.miraSuggestions) Pressable(child: ActionChip(label: Text(q), onPressed: () => _send(q))),
+                    // a quote request: the form, filled with this code when MIRA opened from one
+                    if (AppConfig.shipRequests)
+                      Pressable(
+                        child: ActionChip(
+                          key: const ValueKey('mira-ship-quote'),
+                          avatar: const Icon(Icons.local_shipping_outlined, size: 18, color: AppColors.gold),
+                          label: Text(s.miraShipQuote),
+                          onPressed: () => openShipRequest(context, widget.code, entry: 'mira_chip'),
+                        ),
+                      ),
+                    // with the request form on, its button replaces the quote suggestion (the last one)
+                    for (final q in AppConfig.shipRequests ? s.miraSuggestions.take(s.miraSuggestions.length - 1) : s.miraSuggestions)
+                      Pressable(child: ActionChip(label: Text(q), onPressed: () => _send(q))),
                     Pressable(child: ActionChip(avatar: const Icon(Icons.support_agent, size: 18, color: AppColors.gold), label: Text(s.miraTeam), onPressed: _askTeam)),
                   ]),
                 ),
