@@ -40,8 +40,30 @@ class _SearchScreenState extends State<SearchScreen> {
     if (v != null && mounted) _setQuery(v);
   }
 
+  AppState? _app;
+
+  /// The home button: the first page as it opens, with no search left on it.
+  void _goHome() {
+    if (!mounted) return;
+    _debounce?.cancel();
+    _controller.clear();
+    FocusScope.of(context).unfocus();
+    setState(() => _query = '');
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = AppScope.of(context);
+    if (!identical(app, _app)) {
+      _app?.homeSignal.removeListener(_goHome);
+      _app = app..homeSignal.addListener(_goHome);
+    }
+  }
+
   @override
   void dispose() {
+    _app?.homeSignal.removeListener(_goHome);
     _debounce?.cancel();
     Shot.query.removeListener(_demoQuery);
     _controller.dispose();
