@@ -37,6 +37,12 @@ class Push extends ChangeNotifier {
       if (n != null) onForeground?.call(n.title ?? '', n.body ?? '');
     });
     notifyListeners();
+    // first launch: the phone's own prompt for updates and offers (owner 2026-11-29);
+    // a no there is kept, and the switch in settings can turn it on later
+    if (!asked) {
+      await setEnabled(true);
+      return;
+    }
     // keep the topic in line with the stored choice (cheap, idempotent)
     if (enabled) await _subscribe();
   }
