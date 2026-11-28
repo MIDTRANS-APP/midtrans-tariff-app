@@ -6,6 +6,7 @@ import '../app_state.dart';
 import '../config.dart';
 import '../data/fee_text.dart';
 import '../data/funnel.dart';
+import 'home_button.dart';
 import 'mira_screen.dart';
 import 'news_prompt.dart';
 import 'share_card.dart';
@@ -37,7 +38,7 @@ class _ItemScreenState extends State<ItemScreen> {
     final s = app.s;
     final lang = app.lang;
     final row = app.byCode(code);
-    if (row == null) return Scaffold(appBar: AppBar(), body: Center(child: Text(s.noResults)));
+    if (row == null) return Scaffold(appBar: AppBar(actions: const [HomeButton()]), body: Center(child: Text(s.noResults)));
     final fees = feeSummary(row, lang);
     final notes = statusNotes(row, lang);
     final other = lang == 'ar' ? row.text('description', 'en') : row.text('description', 'ar');
@@ -52,6 +53,7 @@ class _ItemScreenState extends State<ItemScreen> {
       appBar: AppBar(
         title: Text(s.itemTitle),
         actions: [
+          const HomeButton(),
           IconButton(
             tooltip: saved ? s.unsave : s.save,
             icon: PopSwitcher(child: Icon(saved ? Icons.star : Icons.star_border, key: ValueKey(saved), color: AppColors.gold)),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../ads/ad_slot.dart';
 import '../app_state.dart';
+import 'home_button.dart';
 import 'widgets.dart';
 
 class CategoryScreen extends StatelessWidget {
@@ -13,7 +14,7 @@ class CategoryScreen extends StatelessWidget {
     final app = AppScope.of(context);
     final rows = app.inCategory(category);
     return Scaffold(
-      appBar: AppBar(title: Text(category)),
+      appBar: AppBar(title: Text(category), actions: const [HomeButton()]),
       body: ListView.builder(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
         itemCount: rows.length + 1,

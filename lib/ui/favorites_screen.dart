@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../config.dart';
+import 'home_button.dart';
 import 'ship_request_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -18,7 +19,7 @@ class FavoritesScreen extends StatelessWidget {
       builder: (context, _) {
         final rows = app.favorites.codes.where((c) => app.byCode(c) != null).toList();
         return Scaffold(
-          appBar: AppBar(title: Text(s.tabFavorites)),
+          appBar: AppBar(title: Text(s.tabFavorites), actions: const [HomeButton()]),
           body: rows.isEmpty
               ? Center(
                   child: Padding(

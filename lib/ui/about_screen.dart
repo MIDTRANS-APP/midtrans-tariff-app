@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../config.dart';
+import 'home_button.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -35,7 +36,7 @@ class _AboutScreenState extends State<AboutScreen> {
           onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(s.tabAbout)),
+      appBar: AppBar(title: Text(s.tabAbout), actions: const [HomeButton()]),
       body: ListView(children: [
         // Logo of the General Authority for Borders and Customs, used with its written permission.
         Padding(

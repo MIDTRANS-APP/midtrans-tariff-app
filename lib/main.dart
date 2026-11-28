@@ -57,6 +57,28 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
+  AppState? _app;
+
+  void _home() {
+    if (mounted && _tab != 0) setState(() => _tab = 0);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = AppScope.of(context);
+    if (!identical(app, _app)) {
+      _app?.homeSignal.removeListener(_home);
+      _app = app..homeSignal.addListener(_home);
+    }
+  }
+
+  @override
+  void dispose() {
+    _app?.homeSignal.removeListener(_home);
+    super.dispose();
+  }
+
   int _tab = 0;
   bool _miraOpened = false; // MIRA loads only once its tab is first opened
 
