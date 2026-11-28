@@ -272,9 +272,10 @@ class S {
   String get changeCode => _t('تغيير البند', 'Change the code');
   String shipContactAs(String who) => _t('سنتواصل معك على: $who', 'We will contact you at: $who');
   String get edit => _t('تعديل', 'Edit');
-  String get shipContactIntro => _t('لنرسل لك عرض السعر، نحتاج بيانات التواصل مرة واحدة:',
-      'To send you the quote, we need your contact details once:');
-  String get orSignIn => _t('أو سجّل الدخول بـGoogle أو Apple', 'or sign in with Google or Apple');
+  String get shipSignInNeeded => _t(
+      'لإرسال طلب عرض السعر سجّل الدخول بحسابك في Google أو Apple أو Facebook. مرة واحدة، ثم تُرسل طلباتك بضغطة.',
+      'To send a quote request, sign in with your Google, Apple or Facebook account. Once only, then every request is one tap.');
+  String get shipSignIn => _t('تسجيل الدخول', 'Sign in');
   String get sendRequest => _t('أرسل الطلب', 'Send request');
   String get sendFailed => _t('تعذّر الإرسال، حاول مرة أخرى.', "Couldn't send, please try again.");
   String get requestReceived => _t('وصل طلبك', 'Request received');

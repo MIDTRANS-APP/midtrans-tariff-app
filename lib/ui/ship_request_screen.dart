@@ -18,7 +18,6 @@ import '../data/ship_request.dart';
 import '../data/tariff_models.dart';
 import '../l10n.dart';
 import 'account_screen.dart';
-import 'contact_card.dart';
 import 'motion.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -30,15 +29,18 @@ void openShipRequest(BuildContext context, String code, {required String entry})
 }
 
 /// «طلب عرض سعر شحن»: four required answers, the code and its published fee filled in.
-/// No ads here (spec §3.2). A signed-in visitor is never asked for contact details; a
-/// guest gives them once, as in MIRA (every field required, owner 2026-11-10).
+/// No ads here (spec §3.2). Only a signed-in account (Google, Apple or Facebook) sends a
+/// request (owner 2026-11-29): the platform makes them a customer and welcomes them, as
+/// MIRA's customers are welcomed in the ERP; the account's token proves who asks.
 class ShipRequestScreen extends StatefulWidget {
-  const ShipRequestScreen({super.key, required this.code, this.requests, this.rates});
+  const ShipRequestScreen({super.key, required this.code, this.requests, this.rates, this.signedInAs, this.idToken});
   final String code;
 
   /// Injected by tests.
   final ShipRequests? requests;
   final RatesSource? rates;
+  final MiraLead? Function(AppState app)? signedInAs;
+  final Future<String?> Function()? idToken;
 
   @override
   State<ShipRequestScreen> createState() => _ShipRequestScreenState();
@@ -60,8 +62,6 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
   final _value = TextEditingController();
   final _notes = TextEditingController();
 
-  MiraLead? _savedLead;
-  bool _askContact = false;
   bool _busy = false;
   bool _failed = false;
 
@@ -77,9 +77,6 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
     for (final c in [_count, _weight, _volume, _value, _notes]) {
       c.addListener(_changed);
     }
-    _requests.client.savedLead().then((l) {
-      if (mounted) setState(() => _savedLead = l);
-    });
     _loadLastOrigin();
     if (AppConfig.shipPriceHint) {
       (widget.rates ?? RatesSource()).load().then((r) {
@@ -107,6 +104,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
   }
 
   MiraLead? _accountLead(AppState app) {
+    if (widget.signedInAs != null) return widget.signedInAs!(app);
     final account = app.account;
     if (!account.signedIn) return null;
     final p = account.profile;
@@ -143,27 +141,23 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
   Future<void> _send() async {
     final app = AppScope.of(context);
     final quote = _quote(app);
-    if (quote == null || !quote.complete || _busy) return;
-    final who = _accountLead(app) ?? _savedLead;
-    if (who == null) {
-      setState(() => _askContact = true);
-      return;
-    }
+    final who = _accountLead(app);
+    if (quote == null || !quote.complete || _busy || who == null || who.phone.isEmpty) return;
     await _submit(quote, who);
   }
 
-  Future<void> _contactGiven(MiraLead lead) async {
-    final app = AppScope.of(context);
-    final known = lead.withVisitorId(_savedLead?.visitorId.isNotEmpty == true ? _savedLead!.visitorId : MiraClient.newRequestKey());
-    await _requests.client.saveLead(known);
-    unawaited(_requests.client.upsertVisitor(known, lang: app.lang));
-    if (!mounted) return;
-    setState(() {
-      _savedLead = known;
-      _askContact = false;
-    });
-    final quote = _quote(app);
-    if (quote != null && quote.complete) await _submit(quote, known);
+  Future<String?> _token(AppState app) async {
+    if (widget.idToken != null) return widget.idToken!();
+    try {
+      return await app.account.user?.getIdToken();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _openAccount() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountScreen()));
+    if (mounted) setState(() {});
   }
 
   Future<void> _submit(ShipQuote quote, MiraLead who) async {
@@ -178,7 +172,9 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
     ShipSendResult? r;
     String reason = 'no_number';
     try {
-      r = await _requests.send(quote, who, lang: app.lang, requestKey: _requestKey!).timeout(const Duration(seconds: 20));
+      final token = await _token(app);
+      if (token == null) throw StateError('no_token');
+      r = await _requests.send(quote, who, lang: app.lang, requestKey: _requestKey!, idToken: token).timeout(const Duration(seconds: 20));
     } on TimeoutException {
       reason = 'timeout';
     } catch (_) {
@@ -242,8 +238,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
     if (row == null) return Scaffold(appBar: AppBar(), body: Center(child: Text(s.noResults)));
     final quote = _quote(app);
     final ready = quote != null && quote.complete;
-    final account = _accountLead(app);
-    final known = account ?? _savedLead;
+    final known = _accountLead(app);
     final origin = dialCodes.where((c) => c.code == _origin).firstOrNull;
     final hint = _priceHint(s, ar);
 
@@ -373,36 +368,34 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          if (_askContact && known == null) ...[
-            Text(s.shipContactIntro, style: const TextStyle(fontSize: 13.5, height: 1.6)),
-            const SizedBox(height: 8),
-            ContactCard(initial: null, busy: _busy, onDone: _contactGiven, submitLabel: s.sendRequest),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountScreen())),
-                child: Text(s.orSignIn, style: const TextStyle(color: AppColors.goldText)),
+          if (known == null || known.phone.isEmpty) ...[
+            // a request needs an account (owner 2026-11-29); a profile without a phone is completed first
+            Text(known == null ? s.shipSignInNeeded : s.completeProfile, style: const TextStyle(fontSize: 13.5, height: 1.6)),
+            const SizedBox(height: 10),
+            Pressable(
+              child: FilledButton.icon(
+                key: const ValueKey('ship-sign-in'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.gold,
+                  foregroundColor: AppColors.ground,
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                icon: const Icon(Icons.person),
+                label: Text(known == null ? s.shipSignIn : s.edit, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                onPressed: _openAccount,
               ),
             ),
           ] else ...[
-            if (known != null)
-              Row(children: [
-                Expanded(
-                  child: Text(s.shipContactAs([known.name, if (known.whatsapp.isNotEmpty) known.whatsapp].where((e) => e.isNotEmpty).join(' · ')),
-                      style: const TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.6)),
-                ),
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => account != null
-                          ? Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountScreen()))
-                          : setState(() {
-                              _savedLead = null;
-                              _askContact = true;
-                            }),
-                  child: Text(s.edit, style: const TextStyle(color: AppColors.goldText)),
-                ),
-              ]),
+            Row(children: [
+              Expanded(
+                child: Text(s.shipContactAs([known.name, known.phone].where((e) => e.isNotEmpty).join(' · ')),
+                    style: const TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.6)),
+              ),
+              TextButton(
+                onPressed: _busy ? null : _openAccount,
+                child: Text(s.edit, style: const TextStyle(color: AppColors.goldText)),
+              ),
+            ]),
             if (_failed)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),

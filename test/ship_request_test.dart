@@ -25,7 +25,7 @@ void main() {
     'last_reviewed': '2026-10-20',
   });
   final data = TariffData(source: TariffSource(const {}), rows: [row], origin: 'bundle');
-  const lead = '{"name":"A","phone":"+971500000000","country":"AE","whatsapp":"+971500000000","email":"a@b.co","visitorId":"v-1"}';
+  const account = MiraLead(name: 'A', phone: '+971500000000', whatsapp: '+971500000000', email: 'a@b.co', visitorId: 'acct-u1');
 
   tearDown(() {
     AppConfig.shipRequests = false;
@@ -120,7 +120,7 @@ void main() {
   });
 
   testWidgets('form: send waits for the origin; a failed send keeps the form, the retry reuses the key', (t) async {
-    SharedPreferences.setMockInitialValues({'mira_lead': lead});
+    SharedPreferences.setMockInitialValues({});
     final bodies = <Map<String, dynamic>>[];
     var calls = 0;
     final mock = MockClient((req) async {
@@ -130,13 +130,21 @@ void main() {
       if (calls == 1) return http.Response('{"error":"busy"}', 503);
       return http.Response(jsonEncode({'data': {'request_number': 'MIR-77', 'any_online': true}}), 200);
     });
-    await open(t, ShipRequestScreen(code: '09011100', requests: ShipRequests(client: MiraClient(client: mock))));
+    await open(
+        t,
+        ShipRequestScreen(
+          code: '09011100',
+          requests: ShipRequests(client: MiraClient(client: mock)),
+          signedInAs: (_) => account,
+          idToken: () async => 'tok-1',
+        ));
     await t.pump();
 
     expect(find.byType(AdSlot), findsNothing, reason: 'no ads on the request form');
     FilledButton send() => t.widget<FilledButton>(find.byKey(const ValueKey('ship-send')));
     expect(send().onPressed, isNull, reason: 'no origin yet');
-    expect(find.textContaining('سنتواصل معك على'), findsOneWidget, reason: 'saved details are not asked again');
+    expect(find.textContaining('سنتواصل معك على'), findsOneWidget, reason: 'the account is not asked anything');
+    expect(find.byKey(const ValueKey('ship-sign-in')), findsNothing);
 
     await t.tap(find.byKey(const ValueKey('ship-origin')));
     await t.pumpAndSettle();
@@ -157,6 +165,8 @@ void main() {
     expect(bodies[1]['request_key'], bodies[0]['request_key']);
     expect(bodies[1]['kind'], 'shipment_quote');
     expect(bodies[1]['app'], 'tariff_sy');
+    expect(bodies[1]['id_token'], 'tok-1', reason: 'the server checks who asks');
+    expect(bodies[1]['visitor_id'], 'acct-u1');
     expect((bodies[1]['quote'] as Map)['hs_code'], '09011100');
     expect((bodies[1]['quote'] as Map)['origin_country'], 'AE');
     expect(bodies[1]['visitor'], {'name': 'A', 'email': 'a@b.co', 'phone': '+971500000000'});
@@ -171,7 +181,7 @@ void main() {
     expect(sent.single.code, '09011100');
   });
 
-  testWidgets('a guest gives contact details before anything is sent', (t) async {
+  testWidgets('only a signed-in account sends: a guest is asked to sign in, nothing is sent', (t) async {
     SharedPreferences.setMockInitialValues({'ship_last_origin': 'TR'});
     var calls = 0;
     final mock = MockClient((req) async {
@@ -181,9 +191,24 @@ void main() {
     await open(t, ShipRequestScreen(code: '09011100', requests: ShipRequests(client: MiraClient(client: mock))));
     await t.pumpAndSettle();
     expect(find.text('تركيا'), findsOneWidget, reason: 'the last origin is remembered');
-    t.widget<FilledButton>(find.byKey(const ValueKey('ship-send'))).onPressed!();
-    await t.pumpAndSettle();
-    expect(find.text('لنرسل لك عرض السعر، نحتاج بيانات التواصل مرة واحدة:'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ship-send')), findsNothing);
+    expect(find.byKey(const ValueKey('ship-sign-in')), findsOneWidget);
+    expect(find.textContaining('سجّل الدخول بحسابك في Google أو Apple أو Facebook'), findsOneWidget);
+    expect(find.text('الاسم'), findsNothing, reason: 'no guest contact form any more');
     expect(calls, 0);
+  });
+
+  testWidgets('an account without a phone completes its profile first', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await open(
+        t,
+        ShipRequestScreen(
+          code: '09011100',
+          signedInAs: (_) => const MiraLead(name: 'A', email: 'a@b.co', visitorId: 'acct-u2'),
+          idToken: () async => 'tok',
+        ));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ship-send')), findsNothing);
+    expect(find.text(S('ar').completeProfile), findsOneWidget);
   });
 }

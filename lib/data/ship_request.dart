@@ -172,8 +172,11 @@ class ShipRequests {
   final MiraClient client;
 
   /// Sends [quote] for [lead]. The same [requestKey] on a retry gives the same number.
-  Future<ShipSendResult> send(ShipQuote quote, MiraLead lead, {required String lang, required String requestKey}) async {
+  /// [idToken] is the signed-in account's Firebase token: MIRA's server checks it, then
+  /// the platform makes the account a customer and sends its welcome (owner 2026-11-29).
+  Future<ShipSendResult> send(ShipQuote quote, MiraLead lead, {required String lang, required String requestKey, required String idToken}) async {
     final h = await client.handoff(lead, lang: lang, requestKey: requestKey, kind: 'shipment_quote', extra: {
+      'id_token': idToken,
       'app': AppConfig.miraAppId,
       'source_page': MiraClient.sourcePage,
       'visitor_id': lead.visitorId,
