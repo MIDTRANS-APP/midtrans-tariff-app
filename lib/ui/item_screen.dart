@@ -3,20 +3,36 @@ import 'package:flutter/services.dart';
 
 import '../ads/ad_slot.dart';
 import '../app_state.dart';
+import '../config.dart';
 import '../shot.dart';
 import '../data/fee_text.dart';
+import '../data/funnel.dart';
 import '../data/search.dart' show asciiDigits;
 import '../data/tariff_models.dart';
 import 'mira_screen.dart';
 import 'news_prompt.dart';
 import 'share_card.dart';
+import 'ship_request_screen.dart';
 import 'motion.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-class ItemScreen extends StatelessWidget {
+class ItemScreen extends StatefulWidget {
   const ItemScreen({super.key, required this.code});
   final String code;
+
+  @override
+  State<ItemScreen> createState() => _ItemScreenState();
+}
+
+class _ItemScreenState extends State<ItemScreen> {
+  String get code => widget.code;
+
+  @override
+  void initState() {
+    super.initState();
+    Funnel.itemView(code);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -113,23 +129,64 @@ class ItemScreen extends StatelessWidget {
               style: const TextStyle(fontSize: 11.5, height: 1.7, color: AppColors.muted)),
         ),
         const SizedBox(height: 16),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Pressable(
-            child: Shine(
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.gold,
-                  foregroundColor: AppColors.ground,
+        if (AppConfig.shipRequests) ...[
+          // «اشحن هذه البضاعة» first; the question about the code under it (spec §3.1)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Pressable(
+              child: Shine(
+                child: FilledButton.icon(
+                  key: const ValueKey('ship-this'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.gold,
+                    foregroundColor: AppColors.ground,
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  onPressed: () => openShipRequest(context, row.code, entry: 'item'),
+                  icon: const Icon(Icons.local_shipping_outlined, size: 20),
+                  label: Text(s.shipThis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Pressable(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.goldText,
+                  side: const BorderSide(color: AppColors.gold),
                   minimumSize: const Size.fromHeight(52),
                 ),
                 onPressed: openMira,
-                icon: const Icon(Icons.auto_awesome, size: 20),
+                icon: const Icon(Icons.chat_bubble_outline, size: 20),
                 label: Text(s.askMira, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               ),
             ),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+            child: Text(s.shipByLine, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+          ),
+        ] else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Pressable(
+              child: Shine(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.gold,
+                    foregroundColor: AppColors.ground,
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  onPressed: openMira,
+                  icon: const Icon(Icons.auto_awesome, size: 20),
+                  label: Text(s.askMira, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ),
+          ),
         const SizedBox(height: 16),
         const AdSlot(AdPlacement.itemBanner),
       ]),

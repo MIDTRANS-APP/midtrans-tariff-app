@@ -1,0 +1,189 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:midtrans_tariff/ads/ad_slot.dart';
+import 'package:midtrans_tariff/app_state.dart';
+import 'package:midtrans_tariff/config.dart';
+import 'package:midtrans_tariff/data/mira_client.dart';
+import 'package:midtrans_tariff/data/money.dart';
+import 'package:midtrans_tariff/data/ship_request.dart';
+import 'package:midtrans_tariff/data/tariff_models.dart';
+import 'package:midtrans_tariff/l10n.dart';
+import 'package:midtrans_tariff/ui/item_screen.dart';
+import 'package:midtrans_tariff/ui/ship_request_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// «اشحن هذه البضاعة» (docs/SPEC-phase1-ship-this-2026-11-29.md §8).
+void main() {
+  final row = TariffRow({
+    'hs_code': '0901.11.00',
+    'description_ar': 'بن غير محمص',
+    'description_en': 'Coffee, not roasted',
+    'last_reviewed': '2026-10-20',
+  });
+  final data = TariffData(source: TariffSource(const {}), rows: [row], origin: 'bundle');
+  const lead = '{"name":"A","phone":"+971500000000","country":"AE","whatsapp":"+971500000000","email":"a@b.co","visitorId":"v-1"}';
+
+  tearDown(() {
+    AppConfig.shipRequests = false;
+    Ads.quietUntil = null;
+  });
+
+  Future<AppState> open(WidgetTester t, Widget home) async {
+    final state = AppState()..useForTest(data);
+    // tall enough for the whole form to be built (the list builds lazily)
+    t.view.physicalSize = const Size(1206, 7000);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(AppScope(
+      state: state,
+      child: MaterialApp(home: Directionality(textDirection: TextDirection.rtl, child: home)),
+    ));
+    await t.pump();
+    await t.pump();
+    return state;
+  }
+
+  group('data', () {
+    test('money is «USD 7,884», decimals as given', () {
+      expect(usd(7884), 'USD 7,884');
+      expect(usd(100253.33), 'USD 100,253.33');
+      expect(usd(500), 'USD 500');
+      expect(usd(1850.5), 'USD 1,850.5');
+    });
+
+    test('typed numbers: Arabic digits and commas, nothing rounded', () {
+      expect(parseAmount('٧,٨٨٤'), 7884);
+      expect(parseAmount('12.75'), 12.75);
+      expect(parseAmount(''), isNull);
+      expect(parseAmount('0'), isNull);
+    });
+
+    test('the quote body matches the spec', () {
+      final q = ShipQuote(
+        row: row,
+        publishedFee: 'الإجمالي 53.33 دولار حسب الوزن',
+        originCountry: 'CN',
+        mode: ShipMode.seaFcl,
+        destination: ShipDestination.latakia,
+        containerCount: 2,
+        goodsValueUsd: 7884.5,
+      );
+      expect(q.complete, isTrue);
+      final j = q.toJson('ar');
+      expect(j['hs_code'], '09011100');
+      expect(j['hs_display'], row.displayCode);
+      expect(j['mode'], 'sea_fcl');
+      expect(j['containers'], [{'size': '40HC', 'count': 2}]);
+      expect(j['weight_kg'], isNull);
+      expect(j['goods_value'], {'currency': 'USD', 'amount': 7884.5});
+      expect(j['destination'], 'latakia');
+      expect(j['incoterm'], 'unknown');
+      expect(j['clearance'], isTrue);
+      expect(j['published_fee'], 'الإجمالي 53.33 دولار حسب الوزن');
+    });
+
+    test('part loads need a weight', () {
+      ShipQuote q(num? w) => ShipQuote(row: row, publishedFee: '', originCountry: 'TR', mode: ShipMode.seaLcl, destination: ShipDestination.unknown, weightKg: w);
+      expect(q(null).complete, isFalse);
+      expect(q(1200).complete, isTrue);
+    });
+
+    test('the texts name the company exactly and never as «&»', () {
+      for (final lang in ['ar', 'en']) {
+        final s = S(lang);
+        expect(s.shipByLine, contains('MIDTRANS SHIPPING AND SERVICES'));
+        expect(s.shipByLine, isNot(contains('&')));
+        expect(s.signature, 'MIDTRANS Operations Team');
+        for (final t in [s.shipThis, s.shipFormTitle, s.sendRequest, s.requestReceived]) {
+          expect(t.toLowerCase(), isNot(contains('ai')), reason: t);
+          expect(t, isNot(contains('ذكاء')));
+          expect(t, isNot(contains('ميرا')));
+        }
+      }
+    });
+  });
+
+  testWidgets('item page: the ship button only with the switch on', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await open(t, const ItemScreen(code: '09011100'));
+    expect(find.byKey(const ValueKey('ship-this')), findsNothing);
+
+    AppConfig.shipRequests = true;
+    await open(t, const ItemScreen(code: '09011100'));
+    expect(find.byKey(const ValueKey('ship-this')), findsOneWidget);
+    expect(find.text('اشحن هذه البضاعة إلى سوريا'), findsOneWidget);
+    expect(find.text('اسأل ميرا عن هذا البند'), findsOneWidget);
+  });
+
+  testWidgets('form: send waits for the origin; a failed send keeps the form, the retry reuses the key', (t) async {
+    SharedPreferences.setMockInitialValues({'mira_lead': lead});
+    final bodies = <Map<String, dynamic>>[];
+    var calls = 0;
+    final mock = MockClient((req) async {
+      if (!req.url.path.endsWith('/handoff')) return http.Response('{}', 200);
+      bodies.add(jsonDecode(req.body) as Map<String, dynamic>);
+      calls++;
+      if (calls == 1) return http.Response('{"error":"busy"}', 503);
+      return http.Response(jsonEncode({'data': {'request_number': 'MIR-77', 'any_online': true}}), 200);
+    });
+    await open(t, ShipRequestScreen(code: '09011100', requests: ShipRequests(client: MiraClient(client: mock))));
+    await t.pump();
+
+    expect(find.byType(AdSlot), findsNothing, reason: 'no ads on the request form');
+    FilledButton send() => t.widget<FilledButton>(find.byKey(const ValueKey('ship-send')));
+    expect(send().onPressed, isNull, reason: 'no origin yet');
+    expect(find.textContaining('سنتواصل معك على'), findsOneWidget, reason: 'saved details are not asked again');
+
+    await t.tap(find.byKey(const ValueKey('ship-origin')));
+    await t.pumpAndSettle();
+    expect(find.text('سوريا'), findsNothing, reason: 'Syria is the destination, not an origin');
+    await t.tap(find.text('الإمارات'));
+    await t.pumpAndSettle();
+    expect(send().onPressed, isNotNull);
+
+    send().onPressed!();
+    await t.pumpAndSettle();
+    expect(find.text('تعذّر الإرسال، حاول مرة أخرى.'), findsOneWidget);
+    expect(send().onPressed, isNotNull, reason: 'the button is free again');
+    expect(find.text('الإمارات'), findsOneWidget, reason: 'the answers stay');
+
+    send().onPressed!();
+    await t.pumpAndSettle();
+    expect(bodies, hasLength(2));
+    expect(bodies[1]['request_key'], bodies[0]['request_key']);
+    expect(bodies[1]['kind'], 'shipment_quote');
+    expect(bodies[1]['app'], 'tariff_sy');
+    expect((bodies[1]['quote'] as Map)['hs_code'], '09011100');
+    expect((bodies[1]['quote'] as Map)['origin_country'], 'AE');
+    expect(bodies[1]['visitor'], {'name': 'A', 'email': 'a@b.co', 'phone': '+971500000000'});
+
+    expect(find.text('MIR-77'), findsOneWidget);
+    expect(find.text('وصل طلبك'), findsWidgets);
+    expect(find.text('MIDTRANS Operations Team'), findsOneWidget);
+    expect(find.byType(AdSlot), findsNothing, reason: 'no ads on the confirmation');
+    expect(Ads.quiet, isTrue, reason: 'no ads for 30 days after a request');
+    final sent = await ShipHistory.load();
+    expect(sent.single.number, 'MIR-77');
+    expect(sent.single.code, '09011100');
+  });
+
+  testWidgets('a guest gives contact details before anything is sent', (t) async {
+    SharedPreferences.setMockInitialValues({'ship_last_origin': 'TR'});
+    var calls = 0;
+    final mock = MockClient((req) async {
+      if (req.url.path.endsWith('/handoff')) calls++;
+      return http.Response('{}', 200);
+    });
+    await open(t, ShipRequestScreen(code: '09011100', requests: ShipRequests(client: MiraClient(client: mock))));
+    await t.pumpAndSettle();
+    expect(find.text('تركيا'), findsOneWidget, reason: 'the last origin is remembered');
+    t.widget<FilledButton>(find.byKey(const ValueKey('ship-send'))).onPressed!();
+    await t.pumpAndSettle();
+    expect(find.text('لنرسل لك عرض السعر، نحتاج بيانات التواصل مرة واحدة:'), findsOneWidget);
+    expect(calls, 0);
+  });
+}

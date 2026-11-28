@@ -239,6 +239,56 @@ class S {
   String get pushSwitchHint => _t('تحديثات التعرفة وعروض ميدترانس', 'Tariff updates and MIDTRANS offers');
   String get pushDenied => _t('الإشعارات متوقفة في إعدادات الهاتف. فعّلها من الإعدادات ثم أعد المحاولة.',
       'Notifications are off in the phone settings. Turn them on there and try again.');
+  // «اشحن هذه البضاعة» (phase 1 spec 2026-11-29). No AI wording, the company name exact.
+  String get shipThis => _t('اشحن هذه البضاعة إلى سوريا', 'Ship this to Syria');
+  String get shipByLine => _t('MIDTRANS SHIPPING AND SERVICES — شحن وتخليص إلى سوريا',
+      'MIDTRANS SHIPPING AND SERVICES — shipping and customs clearance to Syria');
+  String get shipFormTitle => _t('طلب عرض سعر شحن', 'Shipping quote request');
+  String get shipFrom => _t('بلد الشحن', 'Shipping from');
+  String get shipFromPick => _t('اختر البلد', 'Choose the country');
+  String get shipMode => _t('طريقة الشحن', 'Shipping method');
+  String get modeFcl => _t('بحري — حاوية كاملة', 'Sea — full container');
+  String get modeLcl => _t('بحري — شحنة جزئية', 'Sea — part load');
+  String get modeAir => _t('جوي', 'Air');
+  String get modeLand => _t('بري', 'Land');
+  String get shipQty => _t('الكمية', 'Quantity');
+  String get containerCount => _t('عدد الحاويات', 'Number of containers');
+  String get containerSize => _t('حجم الحاوية', 'Container size');
+  String get weightKg => _t('الوزن (كغ)', 'Weight (kg)');
+  String get volumeCbm => _t('الحجم (م³)', 'Volume (m³)');
+  String get shipTo => _t('الوصول في سوريا', 'Arriving in Syria');
+  String get destUnknown => _t('لا أعرف بعد — اقترحوا', 'Not sure yet — suggest one');
+  String get destLatakia => _t('اللاذقية', 'Latakia');
+  String get destTartus => _t('طرطوس', 'Tartus');
+  String get destDamascus => _t('دمشق', 'Damascus');
+  String get destAleppo => _t('حلب', 'Aleppo');
+  String get destOther => _t('أخرى', 'Other');
+  String get moreDetails => _t('تفاصيل إضافية (اختياري)', 'More details (optional)');
+  String get goodsValue => _t('قيمة البضاعة (اختياري)', 'Goods value (optional)');
+  String get incoterm => _t('شروط التسليم (اختياري)', 'Incoterm (optional)');
+  String get incotermUnknown => _t('لا أعرف', 'Not sure');
+  String get clearance => _t('التخليص الجمركي في سوريا', 'Customs clearance in Syria');
+  String get shipNotes => _t('ملاحظات (اختياري)', 'Notes (optional)');
+  String get changeCode => _t('تغيير البند', 'Change the code');
+  String shipContactAs(String who) => _t('سنتواصل معك على: $who', 'We will contact you at: $who');
+  String get edit => _t('تعديل', 'Edit');
+  String get shipContactIntro => _t('لنرسل لك عرض السعر، نحتاج بيانات التواصل مرة واحدة:',
+      'To send you the quote, we need your contact details once:');
+  String get orSignIn => _t('أو سجّل الدخول بـGoogle أو Apple', 'or sign in with Google or Apple');
+  String get sendRequest => _t('أرسل الطلب', 'Send request');
+  String get sendFailed => _t('تعذّر الإرسال، حاول مرة أخرى.', "Couldn't send, please try again.");
+  String get requestReceived => _t('وصل طلبك', 'Request received');
+  String replyBefore(String t) => _t('يردّ عليك الفريق قبل $t', 'The team will reply before $t');
+  String get replySoon => _t('يردّ عليك الفريق عبر واتساب في أقرب وقت', 'The team will reply on WhatsApp shortly');
+  String get followWhatsapp => _t('تابع على واتساب', 'Continue on WhatsApp');
+  String get backToCode => _t('العودة إلى البند', 'Back to the code');
+  String whatsappText(String? number, String code) =>
+      _t('طلب ${number ?? ''} — البند $code', 'Request ${number ?? ''} — code $code');
+  String get signature => 'MIDTRANS Operations Team';
+  String get myRequests => _t('طلباتي', 'My requests');
+  String get noRequests => _t('لم ترسل أي طلب شحن بعد.', 'No shipping requests yet.');
+  String priceHint(String from, String size, String price) =>
+      _t('أسعار الشحن البحري من $from إلى سوريا تبدأ من $price للحاوية $size′', 'Sea freight from $from to Syria starts at $price for a $size′ container');
   String chapter(String c) => _t('الفصل $c', 'Chapter $c');
   String copied(String c) => _t('تم نسخ $c', '$c copied');
 }

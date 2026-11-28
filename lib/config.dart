@@ -55,6 +55,18 @@ class AppConfig {
   /// GCC app: off until an Apple Services ID for com.midtrans.gcctariff exists.
   static const appleSignInAndroid = false; // Meta app 1089754473832330 "Syrian Customs Tariff" (the GCC app needs its own)
 
+  /// «اشحن هذه البضاعة» on code pages, saved codes and MIRA (phase 1 spec 2026-11-29).
+  /// Off until MIRA's server accepts kind shipment_quote and a test request reaches the
+  /// Desk and the CRM. Not const so tests can switch it on.
+  /// A local preview turns it on with --dart-define=SHIP_REQUESTS=true.
+  static bool shipRequests = const bool.fromEnvironment('SHIP_REQUESTS');
+
+  /// The public sea price under the quantity, when one matches (spec §4.4). Off by default.
+  static bool shipPriceHint = false;
+
+  /// Days without ads after a shipping request (spec §10.3).
+  static const shipQuietDays = 30;
+
   /// The body behind the unified tariff (linked, never imitated): the GCC Secretariat.
   static const authorityUrl = 'https://www.gcc-sg.org/';
 

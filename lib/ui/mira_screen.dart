@@ -10,6 +10,7 @@ import '../data/mira_client.dart';
 import 'account_screen.dart';
 import 'contact_card.dart';
 import 'motion.dart';
+import 'ship_request_screen.dart';
 import 'theme.dart';
 
 /// MIRA drawn by the app in its own design, talking to MIRA's brain directly
@@ -335,6 +336,18 @@ class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMi
                         icon: const Icon(Icons.support_agent, color: AppColors.gold, size: 18),
                         label: Text(s.miraTeam, style: const TextStyle(color: AppColors.goldText)),
                         onPressed: _askTeam,
+                      ),
+                    ),
+                  ),
+                // opened from a code page: the request form for that code (spec §3.5)
+                if (AppConfig.shipRequests && widget.code != null && !l.mine && (l.handoff || l.signIn))
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Pressable(
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.local_shipping_outlined, color: AppColors.gold, size: 18),
+                        label: Text(s.shipThis, style: const TextStyle(color: AppColors.goldText)),
+                        onPressed: () => openShipRequest(context, widget.code!, entry: 'mira'),
                       ),
                     ),
                   ),
