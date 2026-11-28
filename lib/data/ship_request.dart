@@ -63,9 +63,6 @@ const containerTypes = <ContainerType>[
   ContainerType('40RH', '40 قدم مبرّدة مرتفعة', '40′ Reefer High Cube'),
   ContainerType('20OT', '20 قدم مفتوحة السقف', '20′ Open Top'),
   ContainerType('40OT', '40 قدم مفتوحة السقف', '40′ Open Top'),
-  ContainerType('20FR', '20 قدم مسطّحة \u2066Flat Rack\u2069', '20′ Flat Rack'),
-  ContainerType('40FR', '40 قدم مسطّحة \u2066Flat Rack\u2069', '40′ Flat Rack'),
-  ContainerType('20TK', '20 قدم صهريج \u2066ISO Tank\u2069', '20′ ISO Tank'),
   ContainerType('OTHER', 'نوع آخر — اذكره في الملاحظات', 'Other — describe it in the notes'),
 ];
 

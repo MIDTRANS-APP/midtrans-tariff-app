@@ -178,6 +178,13 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
 
+    // arrival in Syria: a drop-down too
+    expect(find.text('طرطوس'), findsNothing, reason: 'not buttons any more');
+    await t.tap(find.byKey(const ValueKey('ship-dest')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('طرطوس').last);
+    await t.pumpAndSettle();
+
     send().onPressed!();
     await t.pumpAndSettle();
     expect(find.text('تعذّر الإرسال، حاول مرة أخرى.'), findsOneWidget);
@@ -194,6 +201,7 @@ void main() {
     expect(bodies[1]['visitor_id'], 'acct-u1');
     expect((bodies[1]['quote'] as Map)['hs_code'], '09011100');
     expect((bodies[1]['quote'] as Map)['origin_country'], 'AE');
+    expect((bodies[1]['quote'] as Map)['destination'], 'tartus');
     expect((bodies[1]['quote'] as Map)['containers'], [{'type': '40HC', 'count': 1}, {'type': '20RF', 'count': 1}]);
     expect(bodies[1]['visitor'], {'name': 'A', 'email': 'a@b.co', 'phone': '+971500000000'});
 
