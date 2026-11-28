@@ -373,14 +373,24 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
             ],
           ],
           GoldHeading(s.shipTo),
-          chips([
-            (ShipDestination.unknown, s.destUnknown),
-            (ShipDestination.latakia, s.destLatakia),
-            (ShipDestination.tartus, s.destTartus),
-            (ShipDestination.damascus, s.destDamascus),
-            (ShipDestination.aleppo, s.destAleppo),
-            (ShipDestination.other, s.destOther),
-          ], _dest, (v) => _dest = v),
+          DropdownButtonFormField<ShipDestination>(
+            key: const ValueKey('ship-dest'),
+            initialValue: _dest,
+            isExpanded: true,
+            decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+            items: [
+              for (final (v, label) in [
+                (ShipDestination.unknown, s.destUnknown),
+                (ShipDestination.latakia, s.destLatakia),
+                (ShipDestination.tartus, s.destTartus),
+                (ShipDestination.damascus, s.destDamascus),
+                (ShipDestination.aleppo, s.destAleppo),
+                (ShipDestination.other, s.destOther),
+              ])
+                DropdownMenuItem(value: v, child: Text(label, overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: _busy ? null : (v) => setState(() => _dest = v ?? _dest),
+          ),
           const SizedBox(height: 12),
           Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
