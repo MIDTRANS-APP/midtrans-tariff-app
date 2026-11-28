@@ -14,6 +14,7 @@ import 'package:midtrans_gcc_tariff/data/ship_request.dart';
 import 'package:midtrans_gcc_tariff/data/tariff_models.dart';
 import 'package:midtrans_gcc_tariff/l10n.dart';
 import 'package:midtrans_gcc_tariff/ui/item_screen.dart';
+import 'package:midtrans_gcc_tariff/ui/mira_screen.dart';
 import 'package:midtrans_gcc_tariff/ui/ship_request_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -317,5 +318,23 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('ship-send')), findsNothing);
     expect(find.text(S('ar').completeProfile), findsOneWidget);
+  });
+
+  test('a request from the chat may have no tariff code', () {
+    final q = ShipQuote(publishedFee: '', direction: ShipDirection.import, gccCountry: 'AE', otherCountry: 'CN', mode: ShipMode.air, weightKg: 200);
+    expect(q.complete, isTrue);
+    expect(q.toJson('ar')['hs_code'], isNull);
+  });
+
+  testWidgets('MIRA: «أريد عرض سعر لشحن بضاعتي من أو إلى الخليج» opens the request form, the code optional', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    AppConfig.shipRequests = true;
+    await open(t, const MiraScreen(standalone: true));
+    expect(find.text('أريد عرض سعر لشحن بضاعتي من أو إلى الخليج'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('mira-ship-quote')));
+    await t.pumpAndSettle();
+    expect(find.byType(ShipRequestScreen), findsOneWidget);
+    expect(find.text('البند الجمركي (اختياري)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ship-pick-code')), findsOneWidget);
   });
 }

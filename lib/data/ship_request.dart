@@ -78,7 +78,7 @@ class ShipContainer {
 /// What the visitor asked for. Numbers are kept as typed (no rounding, no conversion).
 class ShipQuote {
   ShipQuote({
-    required this.row,
+    this.row,
     required this.publishedFee,
     required this.direction,
     required this.gccCountry,
@@ -93,7 +93,9 @@ class ShipQuote {
     this.notes = '',
   });
 
-  final TariffRow row;
+  /// The tariff code the request is about; null when it starts from MIRA's chat
+  /// without one (owner 2026-11-29).
+  final TariffRow? row;
 
   /// The fee line exactly as the visitor saw it, for the team only.
   final String publishedFee;
@@ -126,11 +128,11 @@ class ShipQuote {
       (mode == ShipMode.seaFcl ? containers.isNotEmpty && containers.every((c) => (c.count ?? 0) > 0) : (weightKg ?? 0) > 0);
 
   Map<String, Object?> toJson(String lang) => {
-        'hs_code': row.code,
-        'hs_display': row.displayCode,
-        'description': row.description(lang),
+        'hs_code': row?.code,
+        'hs_display': row?.displayCode,
+        'description': row?.description(lang),
         'published_fee': publishedFee,
-        'tariff_reviewed': row.lastReviewed,
+        'tariff_reviewed': row?.lastReviewed,
         'direction': direction.wire,
         'origin_country': originCountry,
         'destination_country': destinationCountry,

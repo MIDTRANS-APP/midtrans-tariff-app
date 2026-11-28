@@ -271,6 +271,9 @@ class S {
   String get incotermUnknown => _t('لا أعرف', 'Not sure');
   String get clearance => _t('التخليص الجمركي', 'Customs clearance');
   String get shipNotes => _t('ملاحظات (اختياري)', 'Notes (optional)');
+  String get miraShipQuote => _t('أريد عرض سعر لشحن بضاعتي من أو إلى الخليج', 'I want a quote to ship my goods to or from the Gulf');
+  String get codeOptional => _t('البند الجمركي (اختياري)', 'Tariff code (optional)');
+  String get pickCode => _t('اختر البند', 'Choose the code');
   String get changeCode => _t('تغيير البند', 'Change the code');
   String shipContactAs(String who) => _t('سنتواصل معك على: $who', 'We will contact you at: $who');
   String get edit => _t('تعديل', 'Edit');
@@ -285,7 +288,9 @@ class S {
   String get replySoon => _t('يردّ عليك الفريق عبر واتساب في أقرب وقت', 'The team will reply on WhatsApp shortly');
   String get followWhatsapp => _t('تابع على واتساب', 'Continue on WhatsApp');
   String get backToCode => _t('العودة إلى البند', 'Back to the code');
-  String whatsappText(String? number, String code) =>
+  String whatsappText(String? number, String code) => code.isEmpty
+      ? _t('طلب ${number ?? ''}', 'Request ${number ?? ''}')
+      :
       _t('طلب ${number ?? ''} — البند $code', 'Request ${number ?? ''} — code $code');
   String get signature => 'MIDTRANS Operations Team';
   String get myRequests => _t('طلباتي', 'My requests');

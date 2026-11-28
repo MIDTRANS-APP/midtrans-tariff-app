@@ -23,7 +23,7 @@ import 'theme.dart';
 import 'widgets.dart';
 
 /// Opens the request form for [code]; [entry] says where from (item / mira / favorites).
-void openShipRequest(BuildContext context, String code, {required String entry}) {
+void openShipRequest(BuildContext context, String? code, {required String entry}) {
   Funnel.shipTap(entry);
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => ShipRequestScreen(code: code)));
 }
@@ -33,8 +33,9 @@ void openShipRequest(BuildContext context, String code, {required String entry})
 /// request (owner 2026-11-29): the platform makes them a customer and welcomes them, as
 /// MIRA's customers are welcomed in the ERP; the account's token proves who asks.
 class ShipRequestScreen extends StatefulWidget {
-  const ShipRequestScreen({super.key, required this.code, this.requests, this.rates, this.signedInAs, this.idToken});
-  final String code;
+  const ShipRequestScreen({super.key, this.code, this.requests, this.rates, this.signedInAs, this.idToken});
+  /// Null when the request starts from MIRA's chat: the code is then optional.
+  final String? code;
 
   /// Injected by tests.
   final ShipRequests? requests;
@@ -48,7 +49,7 @@ class ShipRequestScreen extends StatefulWidget {
 
 class _ShipRequestScreenState extends State<ShipRequestScreen> {
   late final ShipRequests _requests = widget.requests ?? ShipRequests();
-  late String _code = widget.code;
+  late String? _code = widget.code;
 
   ShipDirection _direction = ShipDirection.import;
   String _gcc = 'AE';
@@ -124,11 +125,10 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
   }
 
   ShipQuote? _quote(AppState app) {
-    final row = app.byCode(_code);
-    if (row == null) return null;
+    final row = _code == null ? null : app.byCode(_code!);
     return ShipQuote(
       row: row,
-      publishedFee: feeSummary(row, app.lang).headline,
+      publishedFee: row == null ? '' : feeSummary(row, app.lang).headline,
       direction: _direction,
       gccCountry: _gcc,
       otherCountry: _other,
@@ -198,10 +198,10 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
     Funnel.shipOk(quote.mode.wire);
     final p = await SharedPreferences.getInstance();
     await p.setString(_lastRouteKey, '${quote.direction.wire}|${quote.gccCountry}|${quote.otherCountry}');
-    await ShipHistory.add(SentShipRequest(number: r.number, code: quote.row.code, displayCode: quote.row.displayCode, at: DateTime.now()));
+    await ShipHistory.add(SentShipRequest(number: r.number, code: quote.row?.code ?? '', displayCode: quote.row?.displayCode ?? '', at: DateTime.now()));
     if (!r.isTest) Ads.quietUntil = DateTime.now().add(const Duration(days: AppConfig.shipQuietDays));
     if (!mounted) return;
-    nav.pushReplacement(MaterialPageRoute(builder: (_) => ShipSentScreen(result: r!, displayCode: quote.row.displayCode)));
+    nav.pushReplacement(MaterialPageRoute(builder: (_) => ShipSentScreen(result: r!, displayCode: quote.row?.displayCode ?? '')));
   }
 
   Future<void> _pickOther(S s, String lang) async {
@@ -246,8 +246,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
     final app = AppScope.of(context);
     final s = app.s;
     final ar = app.lang == 'ar';
-    final row = app.byCode(_code);
-    if (row == null) return Scaffold(appBar: AppBar(), body: Center(child: Text(s.noResults)));
+    final row = _code == null ? null : app.byCode(_code!);
     final quote = _quote(app);
     final ready = quote != null && quote.complete;
     final known = _accountLead(app);
@@ -290,7 +289,17 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              child: row == null
+                  // from MIRA's chat: the code is optional
+                  ? Row(children: [
+                      Expanded(child: Text(s.codeOptional, style: const TextStyle(fontSize: 14, color: AppColors.muted))),
+                      TextButton(
+                        key: const ValueKey('ship-pick-code'),
+                        onPressed: _busy ? null : _changeCode,
+                        child: Text(s.pickCode, style: const TextStyle(color: AppColors.goldText)),
+                      ),
+                    ])
+                  : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   Expanded(
                     child: Align(
@@ -591,7 +600,7 @@ class MyShipRequests extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.local_shipping_outlined, color: AppColors.gold),
               title: Text(r.number ?? '—', textDirection: TextDirection.ltr, textAlign: TextAlign.start),
-              subtitle: Text('${r.displayCode} · ${day(r.at)}', textDirection: TextDirection.ltr, textAlign: TextAlign.start),
+              subtitle: Text([if (r.displayCode.isNotEmpty) r.displayCode, day(r.at)].join(' · '), textDirection: TextDirection.ltr, textAlign: TextAlign.start),
             ),
         ]);
       },
