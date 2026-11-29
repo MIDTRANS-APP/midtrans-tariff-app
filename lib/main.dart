@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_state.dart';
+import 'data/funnel.dart';
+import 'data/funnel_firebase.dart';
+import 'firebase_options.dart';
 import 'shot.dart';
 import 'ui/item_screen.dart';
 import 'ui/about_screen.dart';
@@ -20,6 +23,11 @@ void main() {
   state.push.onForeground = (title, body) => _messenger.currentState?.showSnackBar(
         SnackBar(content: Text(title.isEmpty ? body : '$title\n$body'), duration: const Duration(seconds: 6)),
       );
+  // funnel events to Firebase Analytics once Firebase is up (no personal data)
+  Funnel.sink = const FirebaseFunnel();
+  ensureFirebase().then((ok) {
+    if (ok) FirebaseFunnel.setup();
+  });
   state.start();
   runApp(TariffApp(state: state));
 }
