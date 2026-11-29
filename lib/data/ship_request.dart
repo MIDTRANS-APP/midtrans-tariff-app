@@ -145,7 +145,8 @@ class ShipQuote {
   Map<String, Object?> toJson(String lang) => {
         'hs_code': row?.code,
         'hs_display': row?.displayCode,
-        'description': row?.description(lang),
+        // MIRA takes up to 600 characters (a few tariff lines are longer)
+        'description': switch (row?.description(lang)) { final d? when d.length > 600 => d.substring(0, 600), final d => d },
         'published_fee': publishedFee,
         'tariff_reviewed': row?.lastReviewed,
         'origin_country': originCountry,
