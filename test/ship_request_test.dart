@@ -456,4 +456,16 @@ void main() {
     expect(keys, hasLength(3));
     expect(keys[2], isNot(keys[1]), reason: 'changed: a new request, not a clash on the platform');
   });
+
+  test('reply time: MIRA''s code is never shown as is', () {
+    for (final lang in ['ar', 'en']) {
+      final s = S(lang);
+      for (final by in ['hour', 'this_morning', 'tomorrow', 'saturday', null]) {
+        final line = s.replyLine(by);
+        expect(line, s.replySoon);
+        if (by != null) expect(line.contains(by), isFalse);
+      }
+      expect(s.replyLine('online'), isNot(s.replySoon));
+    }
+  });
 }

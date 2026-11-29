@@ -575,7 +575,7 @@ class ShipSentScreen extends StatelessWidget {
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.goldText, letterSpacing: 1)),
         ),
         const SizedBox(height: 12),
-        Text(result.replyBy != null ? s.replyBefore(result.replyBy!) : s.replySoon,
+        Text(s.replyLine(result.anyOnline ? 'online' : result.replyBy),
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, height: 1.6, color: AppColors.muted)),
         const SizedBox(height: 28),
         Pressable(
