@@ -20,6 +20,12 @@ class S {
   String get recent => _t('عمليات البحث الأخيرة', 'Recent searches');
   String results(int n) => _t('$n نتيجة', '$n results');
   String get noResults => _t('لا نتائج. جرّب كلمة أخرى أو أول أرقام البند.', 'No results. Try another word or the first digits of the code.');
+  String get contactTitle => _t('تواصل معنا', 'Contact us');
+  String get contactLine => _t('MIDTRANS SHIPPING AND SERVICES — شحن وتخليص جمركي', 'MIDTRANS SHIPPING AND SERVICES — shipping and customs clearance');
+  String get whatsapp => _t('واتساب', 'WhatsApp');
+  String get notFoundHelp => _t('لم تجد بندك؟ خبير جمركي من ميدترانس يصنّف بضاعتك.', "Can't find your code? A MIDTRANS customs expert will classify your goods.");
+  String get classifyMine => _t('اطلب تصنيف بضاعتي', 'Classify my goods');
+  String get getApp => _t('حمّل التطبيق', 'Get the app');
   String get home => _t('الرئيسية', 'Home');
   String get tabSearch => _t('بحث', 'Search');
   String get tabFavorites => _t('المفضلة', 'Saved');

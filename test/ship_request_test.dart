@@ -14,6 +14,9 @@ import 'package:midtrans_gcc_tariff/data/ship_request.dart';
 import 'package:midtrans_gcc_tariff/data/tariff_models.dart';
 import 'package:midtrans_gcc_tariff/l10n.dart';
 import 'package:midtrans_gcc_tariff/ui/item_screen.dart';
+import 'package:midtrans_gcc_tariff/ui/about_screen.dart';
+import 'package:midtrans_gcc_tariff/ui/contact_us.dart';
+import 'package:midtrans_gcc_tariff/ui/search_screen.dart';
 import 'package:midtrans_gcc_tariff/ui/mira_screen.dart';
 import 'package:midtrans_gcc_tariff/ui/ship_request_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,10 +38,10 @@ void main() {
     Ads.quietUntil = null;
   });
 
-  Future<AppState> open(WidgetTester t, Widget home) async {
+  Future<AppState> open(WidgetTester t, Widget home, {double width = 1206}) async {
     final state = AppState()..useForTest(data);
     // tall enough for the whole form to be built (the list builds lazily)
-    t.view.physicalSize = const Size(1206, 7000);
+    t.view.physicalSize = Size(width, 7000);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     await t.pumpWidget(AppScope(
@@ -366,5 +369,52 @@ void main() {
     expect(find.byType(ItemScreen), findsNothing);
     expect(find.text('open'), findsOneWidget);
     expect(homes, 1, reason: 'the shell is told to show the search tab');
+  });
+
+  test('a price line becomes a prefilled route', () {
+    final pre = ShipPrefill.fromRate('China', 'Saudi Arabia', '20RF');
+    expect(pre.origin, 'CN');
+    expect(pre.destination, 'SA');
+    expect(pre.container, '20RF');
+    expect(ShipPrefill.fromRate('UAE', 'Turkey', '40HQ').origin, 'AE');
+    expect(ShipPrefill.fromRate('UAE', 'Turkey', '40HQ').container, '40HC');
+    expect(ShipPrefill.fromRate('Atlantis', 'Turkey', 'odd').origin, isNull);
+    expect(ShipPrefill.fromRate('Atlantis', 'Turkey', 'odd').container, isNull);
+  });
+
+  testWidgets('the form opens with the price line\'s route and container', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await open(t, ShipRequestScreen(prefill: ShipPrefill.fromRate('China', 'Saudi Arabia', '20RF'), signedInAs: (_) => account, idToken: () async => 'tok'));
+    await t.pumpAndSettle();
+    expect(find.text('الصين'), findsOneWidget);
+    expect(find.text('السعودية'), findsOneWidget);
+    expect(find.text('20 قدم مبرّدة'), findsOneWidget);
+  });
+
+  testWidgets('About: «تواصل معنا» with a quote, an expert, WhatsApp and email', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    AppConfig.shipRequests = true;
+    await open(t, const AboutScreen());
+    expect(find.byType(ContactUsCard), findsOneWidget);
+    expect(find.text('تواصل معنا'), findsOneWidget);
+    expect(find.textContaining('MIDTRANS SHIPPING AND SERVICES'), findsWidgets);
+    expect(find.text(S('ar').requestQuote), findsOneWidget);
+    expect(find.text('التحدث مع خبير جمركي'), findsOneWidget);
+    expect(find.text('info@mid-trans.com'), findsOneWidget);
+    expect(find.text('واتساب'), findsOneWidget);
+  });
+
+  testWidgets('a code that is not in the tariff offers a customs expert', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    // the test font is far wider than the app's: room for the GCC title
+    await open(t, const SearchScreen(), width: 2400);
+    await t.enterText(find.byType(TextField).first, '9999999999');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump();
+    expect(find.byType(ExpertHelp), findsOneWidget);
+    await t.enterText(find.byType(TextField).first, 'zzqqxx');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump();
+    expect(find.byType(ExpertHelp), findsOneWidget, reason: 'no results by word too');
   });
 }

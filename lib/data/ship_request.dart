@@ -53,6 +53,29 @@ class ContainerType {
   String label(String lang) => lang == 'en' ? en : ar;
 }
 
+/// A form opened from the freight prices strip: route and container already chosen.
+class ShipPrefill {
+  const ShipPrefill({this.origin, this.destination, this.container});
+  final String? origin; // ISO
+  final String? destination; // ISO
+  final String? container; // a containerTypes code
+
+  /// From a public price line: country names (English) and the list's container size.
+  static ShipPrefill fromRate(String originCountry, String destinationCountry, String containerSize) {
+    final n = containerSize.toUpperCase().replaceAll(RegExp(r'[^0-9A-Z]'), '');
+    final container = switch (n) {
+      '20' || '20GP' || '20DV' || '20DC' || '20ST' => '20DV',
+      '40' || '40GP' || '40DV' || '40DC' || '40ST' => '40DV',
+      '40HC' || '40HQ' => '40HC',
+      '45HC' || '45HQ' => '45HC',
+      '20RF' || '20RE' => '20RF',
+      '40RH' || '40RF' || '40HR' => '40RH',
+      _ => null,
+    };
+    return ShipPrefill(origin: countryByName(originCountry)?.code, destination: countryByName(destinationCountry)?.code, container: container);
+  }
+}
+
 const containerTypes = <ContainerType>[
   ContainerType('20DV', '20 قدم عادية', '20′ Dry', rateKey: '20'),
   ContainerType('40DV', '40 قدم عادية', '40′ Dry', rateKey: '40'),

@@ -70,6 +70,13 @@ class AppConfig {
   /// The body behind the unified tariff (linked, never imitated): the GCC Secretariat.
   static const authorityUrl = 'https://www.gcc-sg.org/';
 
+  /// The app's page on mid-trans.com, with the three store links (shared with a code).
+  static const appPage = 'https://www.mid-trans.com/gcc-tariff-app/';
+  static const appPageShort = 'mid-trans.com/gcc-tariff-app';
+
+  /// The address the website gives for MIDTRANS SHIPPING AND SERVICES.
+  static const contactEmail = 'info@mid-trans.com';
+
   static const privacyUrl = 'https://www.mid-trans.com/privacy-policy/';
 
   /// Snapshot bundled in the app, refreshed from [tariffUrl] when online.

@@ -10,6 +10,7 @@ import '../data/tariff_models.dart';
 import '../l10n.dart';
 import 'account_screen.dart';
 import 'category_screen.dart';
+import 'contact_us.dart';
 import 'motion.dart';
 import 'rates_ticker.dart';
 import 'theme.dart';
@@ -246,7 +247,10 @@ class _SearchScreenState extends State<SearchScreen> {
       else
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
-          child: Text(results.isEmpty ? s.noResults : s.results(results.length), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(results.isEmpty ? s.noResults : s.results(results.length), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+            if (results.isEmpty) const ExpertHelp(),
+          ]),
         ),
       for (var i = 0; i < results.length; i++)
         Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 10), child: RowTile(results[i])),
@@ -287,6 +291,7 @@ class _SearchScreenState extends State<SearchScreen> {
         ],
         const SizedBox(height: 10),
         Text(s.hsWorldwide, style: const TextStyle(fontSize: 12, height: 1.6, color: AppColors.muted)),
+        const ExpertHelp(),
       ]),
     );
   }

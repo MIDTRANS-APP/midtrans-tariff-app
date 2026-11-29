@@ -34,9 +34,12 @@ void openShipRequest(BuildContext context, String? code, {required String entry}
 /// request (owner 2026-11-29): the platform makes them a customer and welcomes them, as
 /// MIRA's customers are welcomed in the ERP; the account's token proves who asks.
 class ShipRequestScreen extends StatefulWidget {
-  const ShipRequestScreen({super.key, this.code, this.requests, this.rates, this.signedInAs, this.idToken});
+  const ShipRequestScreen({super.key, this.code, this.requests, this.rates, this.signedInAs, this.idToken, this.prefill});
   /// Null when the request starts from MIRA's chat: the code is then optional.
   final String? code;
+
+  /// From the freight prices strip: route and container chosen.
+  final ShipPrefill? prefill;
 
   /// Injected by tests.
   final ShipRequests? requests;
@@ -79,6 +82,20 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
     super.initState();
     for (final c in [_weight, _volume, _value, _notes, for (final l in _lines) l.count]) {
       c.addListener(_changed);
+    }
+    final pre = widget.prefill;
+    if (pre != null) {
+      final o = pre.origin, d = pre.destination;
+      if (d != null && isGcc(d) && o != null && o != d) {
+        _direction = ShipDirection.import;
+        _gcc = d;
+        _other = o;
+      } else if (o != null && isGcc(o) && d != null && o != d) {
+        _direction = ShipDirection.export;
+        _gcc = o;
+        _other = d;
+      }
+      if (pre.container != null) _lines.first.type = pre.container!;
     }
     _loadLastOrigin();
     if (AppConfig.shipPriceHint) {
