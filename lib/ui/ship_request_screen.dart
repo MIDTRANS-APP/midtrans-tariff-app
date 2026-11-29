@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,6 +73,7 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
 
   /// One key per form: a retry after a failure gets the same request number.
   String? _requestKey;
+  String? _lastSig;
   List<ShippingRate> _rates = const [];
 
   /// The last route sent: «direction|gcc|other».
@@ -193,7 +195,13 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
       _busy = true;
       _failed = false;
     });
-    _requestKey ??= MiraClient.newRequestKey();
+    // the same request on a retry keeps its key (same MIR number); a request changed
+    // after a failure is a new one, or the platform would refuse it as a key clash
+    final sig = jsonEncode(quote.toJson(app.lang));
+    if (_requestKey == null || sig != _lastSig) {
+      _requestKey = MiraClient.newRequestKey();
+      _lastSig = sig;
+    }
     Funnel.shipSubmit(mode: quote.mode.wire, origin: quote.originCountry, signedIn: who.account);
     ShipSendResult? r;
     String reason = 'no_number';

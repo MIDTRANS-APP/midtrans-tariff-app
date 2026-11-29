@@ -417,4 +417,43 @@ void main() {
     await t.pump();
     expect(find.byType(ExpertHelp), findsOneWidget, reason: 'no results by word too');
   });
+
+  test('a description longer than MIRA takes is cut at 600 characters', () {
+    final long = TariffRow({'hs_code': '090111000000', 'description_ar': 'ب' * 700});
+    final q = ShipQuote(row: long, publishedFee: '', direction: ShipDirection.import, gccCountry: 'AE', otherCountry: 'CN', mode: ShipMode.air, weightKg: 10);
+    expect((q.toJson('ar')['description'] as String).length, 600);
+  });
+
+  testWidgets('after a failure: the same form keeps its key, a changed one gets a new key', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final keys = <String>[];
+    final mock = MockClient((req) async {
+      if (!req.url.path.endsWith('/handoff')) return http.Response('{}', 200);
+      keys.add((jsonDecode(req.body) as Map)['request_key'] as String);
+      return http.Response('{"ok":false,"error":"ship_quote_upstream"}', 502);
+    });
+    await open(
+        t,
+        ShipRequestScreen(
+          code: '090111000000',
+          prefill: const ShipPrefill(origin: 'CN', destination: 'AE', container: '40HC'),
+          requests: ShipRequests(client: MiraClient(client: mock)),
+          signedInAs: (_) => account,
+          idToken: () async => 'tok-1',
+        ));
+    await t.pumpAndSettle();
+    FilledButton send() => t.widget<FilledButton>(find.byKey(const ValueKey('ship-send')));
+    send().onPressed!();
+    await t.pumpAndSettle();
+    send().onPressed!();
+    await t.pumpAndSettle();
+    expect(keys, hasLength(2));
+    expect(keys[1], keys[0], reason: 'unchanged: the same request');
+    await t.enterText(find.byType(TextField).first, '3');
+    await t.pumpAndSettle();
+    send().onPressed!();
+    await t.pumpAndSettle();
+    expect(keys, hasLength(3));
+    expect(keys[2], isNot(keys[1]), reason: 'changed: a new request, not a clash on the platform');
+  });
 }
