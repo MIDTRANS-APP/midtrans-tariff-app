@@ -42,7 +42,9 @@ class AppConfig {
   static const syriaAppPage = 'https://www.mid-trans.com/tariff-app/';
 
   /// MIDTRANS team on WhatsApp (the number MIRA's page uses), offered when MIRA hands over.
-  static const whatsappUrl = 'https://wa.me/963930204408';
+  /// The UAE number for Gulf customers (owner 2026-11-29: «+971 only»), the main WhatsApp
+  /// number on mid-trans.com.
+  static const whatsappUrl = 'https://wa.me/971552928560';
 
   /// Facebook sign-in shows once its Meta app (created from the owner's Meta account) is
   /// set in Firebase › Authentication › Facebook. Google and Apple need nothing here.
