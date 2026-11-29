@@ -276,7 +276,11 @@ class S {
   String get sendRequest => _t('أرسل الطلب', 'Send request');
   String get sendFailed => _t('تعذّر الإرسال، حاول مرة أخرى.', "Couldn't send, please try again.");
   String get requestReceived => _t('وصل طلبك', 'Request received');
-  String replyBefore(String t) => _t('يردّ عليك الفريق قبل $t', 'The team will reply before $t');
+  /// MIRA's reply_by is a code (online|hour|this_morning|tomorrow|saturday), never shown as is:
+  /// the owner's rule says only «online» or «as soon as possible».
+  String replyLine(String? by) => by == 'online'
+      ? _t('يوجد زميل متصل الآن، ويردّ عليك عبر واتساب قريباً', 'A colleague is online now and will reply on WhatsApp shortly')
+      : replySoon;
   String get replySoon => _t('يردّ عليك الفريق عبر واتساب في أقرب وقت', 'The team will reply on WhatsApp shortly');
   String get followWhatsapp => _t('تابع على واتساب', 'Continue on WhatsApp');
   String get backToCode => _t('العودة إلى البند', 'Back to the code');
