@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_state.dart';
+import '../l10n.dart';
 import '../config.dart';
 import '../data/fee_text.dart';
 import '../data/tariff_models.dart';
@@ -52,7 +53,7 @@ Future<void> shareCodeCard(BuildContext context, TariffRow row) async {
     await file.writeAsBytes(bytes, flush: true);
     await SharePlus.instance.share(ShareParams(
       files: [XFile(file.path, mimeType: 'image/png')],
-      text: '${row.displayCode} — ${row.description(lang)}\n$link',
+      text: '${row.displayCode} — ${row.description(lang)}\n$link\n${S(lang).getApp}: ${AppConfig.appPage}',
       sharePositionOrigin: origin,
     ));
   } finally {
@@ -124,8 +125,8 @@ class CodeCard extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           en
-              ? 'Unofficial · for guidance only · mid-trans.com'
-              : 'غير رسمي · للاسترشاد فقط · mid-trans.com',
+              ? 'Unofficial · for guidance only · ${AppConfig.appPageShort}'
+              : 'غير رسمي · للاسترشاد فقط · ${AppConfig.appPageShort}',
           style: const TextStyle(fontSize: 10.5, color: AppColors.muted),
         ),
       ]),

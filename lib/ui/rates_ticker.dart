@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../app_state.dart';
+import '../config.dart';
+import '../data/funnel.dart';
 import '../data/rates.dart';
+import '../data/ship_request.dart';
 import 'mira_screen.dart';
+import 'ship_request_screen.dart';
 import 'theme.dart';
 
 /// A news-style strip of MIDTRANS sea-freight prices under the app bar (owner
@@ -61,6 +65,14 @@ class _RatesTickerState extends State<RatesTicker> with SingleTickerProviderStat
 
   void _ask(ShippingRate r) {
     final s = AppScope.of(context).s;
+    // the request form, route and container filled, when it is on and the route fits it
+    final pre = ShipPrefill.fromRate(r.originCountry, r.destinationCountry, r.container);
+    final fits = r.toSyria && pre.origin != null;
+    if (AppConfig.shipRequests && fits) {
+      Funnel.shipTap('rates');
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ShipRequestScreen(prefill: pre)));
+      return;
+    }
     Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => MiraScreen(standalone: true, question: s.rateQuestion(r.container, r.from, r.to))));
   }

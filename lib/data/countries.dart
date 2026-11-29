@@ -31,6 +31,15 @@ const landCountries = <String>{
   'AE', 'SA', 'QA', 'KW', 'BH', 'OM',
 };
 
+/// A country from its English name as the price list writes it (a few short forms too).
+Country? countryByName(String name) {
+  final n = name.trim().toLowerCase();
+  const alias = {'uae': 'AE', 'ksa': 'SA', 'turkey': 'TR', 'usa': 'US', 'us': 'US', 'uk': 'GB', 'great britain': 'GB'};
+  final code = alias[n];
+  if (code != null) return countryByCode(code);
+  return worldCountries.where((c) => c.en.toLowerCase() == n).firstOrNull;
+}
+
 bool isGcc(String code) => gccCountries.any((c) => c.code == code);
 
 Country? countryByCode(String code) => worldCountries.where((c) => c.code == code).firstOrNull;

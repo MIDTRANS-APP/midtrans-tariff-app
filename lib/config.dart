@@ -66,6 +66,13 @@ class AppConfig {
   /// The authority the figures come from (linked, never imitated).
   static const authorityUrl = 'https://website.syrianborders.gov.sy/';
 
+  /// The app's page on mid-trans.com, with the three store links (shared with a code).
+  static const appPage = 'https://www.mid-trans.com/tariff-app/';
+  static const appPageShort = 'mid-trans.com/tariff-app';
+
+  /// The address the website gives for MIDTRANS SHIPPING AND SERVICES.
+  static const contactEmail = 'info@mid-trans.com';
+
   static const privacyUrl = 'https://www.mid-trans.com/privacy-policy/';
 
   /// Snapshot bundled in the app, refreshed from [tariffUrl] when online.

@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../config.dart';
+import 'contact_us.dart';
 import 'home_button.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -57,6 +58,7 @@ class _AboutScreenState extends State<AboutScreen> {
               style: const TextStyle(fontSize: 12.5, height: 1.8, color: AppColors.muted),
             ),
           ),
+        const ContactUsCard(),
         const SizedBox(height: 8),
         ListTile(
           title: Text(s.checkUpdate),
