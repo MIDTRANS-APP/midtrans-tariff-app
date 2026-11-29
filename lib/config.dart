@@ -41,7 +41,7 @@ class AppConfig {
   static const syriaTariffEn = 'https://www.mid-trans.com/customs-tariff/syria/';
   static const syriaAppPage = 'https://www.mid-trans.com/tariff-app/';
 
-  /// MIDTRANS team on WhatsApp (the number MIRA's page uses), offered when MIRA hands over.
+  /// MIDTRANS team on WhatsApp, offered when MIRA hands over and on the request screens.
   /// The UAE number for Gulf customers (owner 2026-11-29: «+971 only»), the main WhatsApp
   /// number on mid-trans.com.
   static const whatsappUrl = 'https://wa.me/971552928560';
