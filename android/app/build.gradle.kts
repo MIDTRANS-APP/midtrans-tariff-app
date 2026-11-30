@@ -37,15 +37,18 @@ android {
         val f = rootProject.file("key.properties")
         if (f.exists()) f.inputStream().use { load(it) }
     }
-    val hasUploadKey = keyProps.getProperty("storeFile") != null
+    // Or from the environment (MT_KEYSTORE_FILE, MT_KEYSTORE_PASSWORD, MT_KEY_ALIAS, MT_KEY_PASSWORD):
+    // a local build reads the key in place, without writing the passwords to a file.
+    fun key(name: String, env: String): String? = keyProps.getProperty(name) ?: System.getenv(env)
+    val hasUploadKey = key("storeFile", "MT_KEYSTORE_FILE") != null
 
     signingConfigs {
         if (hasUploadKey) {
             create("upload") {
-                storeFile = file(keyProps.getProperty("storeFile"))
-                storePassword = keyProps.getProperty("storePassword")
-                keyAlias = keyProps.getProperty("keyAlias")
-                keyPassword = keyProps.getProperty("keyPassword")
+                storeFile = file(key("storeFile", "MT_KEYSTORE_FILE")!!)
+                storePassword = key("storePassword", "MT_KEYSTORE_PASSWORD")
+                keyAlias = key("keyAlias", "MT_KEY_ALIAS")
+                keyPassword = key("keyPassword", "MT_KEY_PASSWORD") ?: key("storePassword", "MT_KEYSTORE_PASSWORD")
             }
         }
     }
