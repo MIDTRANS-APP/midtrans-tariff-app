@@ -1,12 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show Platform, SocketException;
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
+
+/// No internet: the request is kept on the phone and sent later.
+class MiraOffline implements Exception {
+  const MiraOffline();
+}
 
 /// One line of the conversation, in the shape MIRA's brain takes as history.
 class MiraTurn {
@@ -169,15 +174,23 @@ class MiraClient {
   /// A request for the team: MIRA's server gives it its number (the same number again
   /// for a retry with the same [requestKey]). Null when the server did not answer.
   /// [extra] adds fields to the body (the shipping quote request's `quote`, etc.).
+  /// [offlineThrows]: a missing connection throws [MiraOffline] instead of giving null,
+  /// so the caller can keep the request for later ([Outbox]). [sessionId] files it
+  /// under a conversation other than the current one (a message written offline).
   Future<MiraHandoff?> handoff(MiraLead lead,
-      {required String lang, required String requestKey, String kind = 'staff', Map<String, Object?> extra = const {}}) async {
+      {required String lang,
+      required String requestKey,
+      String kind = 'staff',
+      Map<String, Object?> extra = const {},
+      bool offlineThrows = false,
+      String? sessionId}) async {
     try {
       final res = await _http
           .post(_api('/handoff'),
               headers: _headers,
               body: jsonEncode({
                 ...extra,
-                'session_id': await _session(),
+                'session_id': sessionId ?? await _session(),
                 'visitor': lead.visitor,
                 'lang': lang,
                 'kind': kind,
@@ -192,9 +205,31 @@ class MiraClient {
         replyBy: d['reply_by'] is String ? d['reply_by'] as String : null,
         isTest: d['is_test'] == true,
       );
-    } catch (_) {
+    } catch (e) {
+      if (offlineThrows && isOffline(e)) throw const MiraOffline();
       return null;
     }
+  }
+
+  /// No connection (as opposed to a server that answered no).
+  static bool isOffline(Object e) => e is SocketException || e is TimeoutException || e is http.ClientException || e is MiraOffline;
+
+  /// Lines written offline, sent to the Desk's conversation [sessionId] once online
+  /// (the same /mirror the live chat uses). True when the server took them.
+  Future<bool> mirrorTurns(String sessionId, MiraLead lead, {required String lang, required List<Map<String, Object?>> turns}) async {
+    final res = await _http
+        .post(_api('/mirror'),
+            headers: _headers,
+            body: jsonEncode({
+              'session_id': sessionId,
+              'channel': 'chat',
+              'page_url': sourcePage,
+              'lang': lang,
+              'visitor': lead.visitor.isEmpty ? null : lead.visitor,
+              'turns': turns,
+            }))
+        .timeout(const Duration(seconds: 20));
+    return res.statusCode == 200 || (res.statusCode >= 400 && res.statusCode < 500 && res.statusCode != 429);
   }
 
   static String newRequestKey() {

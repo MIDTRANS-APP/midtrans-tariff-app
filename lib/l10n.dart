@@ -145,6 +145,22 @@ class S {
   String get accountForMira => _t(
       'سجّل دخولك لتسأل ميرا عن البنود والشحن، ويتابع معك فريقنا على حسابك.',
       'Sign in to ask MIRA about codes and shipping, so our team can follow up on your account.');
+  String get gateFirstOnline => _t(
+      'أول دخول يحتاج اتصالاً بالإنترنت، وبعده يعمل التطبيق بدون إنترنت.',
+      'The first sign-in needs an internet connection; after that the app works offline.');
+  String get signInOffline => _t(
+      'لا يوجد اتصال بالإنترنت. أول دخول يحتاج اتصالاً، ثم يعمل التطبيق بدونه.',
+      'No internet connection. The first sign-in needs one; then the app works without it.');
+  String get shipQueued => _t(
+      'لا يوجد اتصال الآن. حفظنا طلبك على جهازك، وسيُرسل تلقائياً عند اتصالك بالإنترنت.',
+      'No connection right now. Your request is saved on your phone and will be sent as soon as you are online.');
+  String get miraQueued => _t(
+      'لا يوجد اتصال الآن. حفظنا رسالتك، وستصل إلى فريقنا تلقائياً عند اتصالك بالإنترنت، ويردّ عليك عبر واتساب أو البريد.',
+      'No connection right now. Your message is saved and will reach our team as soon as you are online; they will reply on WhatsApp or by email.');
+  String queuedSent(String? number) => number == null
+      ? _t('وصلت رسالتك التي كتبتها بدون إنترنت إلى فريقنا.', 'The message you wrote offline has reached our team.')
+      : _t('وصل طلبك المحفوظ إلى فريقنا. رقم الطلب: $number', 'Your saved request has reached our team. Request number: $number');
+  String get waitingToSend => _t('بانتظار الاتصال', 'Waiting for a connection');
   String get signInSoon => _t('تسجيل الدخول غير متاح في هذه النسخة بعد.', 'Sign-in is not available in this version yet.');
   String signInWith(SignInWay w) => switch (w) {
         SignInWay.apple => _t('المتابعة مع Apple', 'Continue with Apple'),

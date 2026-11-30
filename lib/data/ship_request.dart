@@ -232,14 +232,21 @@ class ShipRequests {
   /// Sends [quote] for [lead]. The same [requestKey] on a retry gives the same number.
   /// [idToken] is the signed-in account's Firebase token: MIRA's server checks it, then
   /// the platform makes the account a customer and sends its welcome (owner 2026-11-29).
-  Future<ShipSendResult> send(ShipQuote quote, MiraLead lead, {required String lang, required String requestKey, required String idToken}) async {
-    final h = await client.handoff(lead, lang: lang, requestKey: requestKey, kind: 'shipment_quote', extra: {
+  /// Throws [MiraOffline] when there is no connection, so the request can wait in
+  /// the [Outbox] (owner 2026-11-30).
+  Future<ShipSendResult> send(ShipQuote quote, MiraLead lead, {required String lang, required String requestKey, required String idToken}) =>
+      sendJson(quote.toJson(lang), lead, lang: lang, requestKey: requestKey, idToken: idToken);
+
+  /// The same, from the quote as kept in the outbox.
+  Future<ShipSendResult> sendJson(Map<String, Object?> quote, MiraLead lead,
+      {required String lang, required String requestKey, required String idToken}) async {
+    final h = await client.handoff(lead, lang: lang, requestKey: requestKey, kind: 'shipment_quote', offlineThrows: true, extra: {
       'id_token': idToken,
       'app': AppConfig.miraAppId,
       'source_page': MiraClient.sourcePage,
       'visitor_id': lead.visitorId,
       'whatsapp': lead.whatsapp,
-      'quote': quote.toJson(lang),
+      'quote': quote,
     });
     return ShipSendResult(number: h?.number, replyBy: h?.replyBy, anyOnline: h?.anyOnline ?? false, isTest: h?.isTest ?? false);
   }

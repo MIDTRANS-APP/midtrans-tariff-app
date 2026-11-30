@@ -10,6 +10,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
 import '../firebase_options.dart';
@@ -205,20 +206,56 @@ class Account extends ChangeNotifier {
       final changed = filled.name != profile.name || filled.email != profile.email;
       profile = filled;
       if (!snap.exists || changed) await _save();
+      await _keep();
     } catch (e) {
+      // offline after the first sign-in (owner 2026-11-30): the copy kept on the phone,
+      // so a complete profile opens the app without a connection
       debugPrint('account: profile not loaded: $e');
-      profile = fallback;
+      profile = await _kept() ?? fallback;
     }
   }
 
-  Future<void> _save() => _doc.set({
+  static const _keptKey = 'account_profile';
+
+  /// The profile kept on the phone for offline starts, for this account only.
+  Future<void> _keep() async {
+    final u = user;
+    if (u == null) return;
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_keptKey, jsonEncode({
+      'uid': u.uid,
+      'name': profile.name,
+      'email': profile.email,
+      'phone': profile.phone,
+      'newsletter': profile.newsletter,
+    }));
+  }
+
+  Future<Profile?> _kept() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final m = jsonDecode(p.getString(_keptKey) ?? 'null');
+      if (m is! Map || m['uid'] != user?.uid) return null;
+      return Profile.fromMap(Map<String, dynamic>.from(m));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Kept on the phone first, so an edit made offline is not lost; Firestore keeps
+  /// its own offline copy and sends the write when the phone is back online.
+  Future<void> _save() async {
+    await _keep();
+    // not awaited offline: Firestore holds the write and sends it later
+    await _doc.set({
         'name': profile.name,
         'email': profile.email,
         'phone': profile.phone,
         'newsletter': profile.newsletter,
         'newsletter_lang': _lang,
         'updated': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      }, SetOptions(merge: true)).timeout(const Duration(seconds: 10), onTimeout: () {});
+  }
 
   // ---- sign-in ------------------------------------------------------------
 
@@ -402,6 +439,7 @@ class Account extends ChangeNotifier {
 
   Future<void> signOut() async {
     if (profile.newsletter) unawaited(_topics(false));
+    await (await SharedPreferences.getInstance()).remove(_keptKey);
     await _auth.signOut();
   }
 
@@ -415,6 +453,7 @@ class Account extends ChangeNotifier {
     await _doc.delete();
     try {
       await user!.delete();
+      await (await SharedPreferences.getInstance()).remove(_keptKey);
     } catch (_) {
       try {
         await updateProfile(kept);

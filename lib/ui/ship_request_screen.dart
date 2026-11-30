@@ -15,6 +15,7 @@ import '../data/funnel.dart';
 import '../data/mira_client.dart';
 import '../data/money.dart';
 import '../data/rates.dart';
+import '../data/outbox.dart';
 import '../data/ship_request.dart';
 import '../data/tariff_models.dart';
 import '../l10n.dart';
@@ -188,16 +189,36 @@ class _ShipRequestScreenState extends State<ShipRequestScreen> {
     Funnel.shipSubmit(mode: quote.mode.wire, origin: quote.originCountry, signedIn: who.account);
     ShipSendResult? r;
     String reason = 'no_number';
+    var offline = false;
     try {
       final token = await _token(app);
-      if (token == null) throw StateError('no_token');
+      // no token: it needs the network too (an hour-old one is refreshed online)
+      if (token == null) throw const MiraOffline();
       r = await _requests.send(quote, who, lang: app.lang, requestKey: _requestKey!, idToken: token).timeout(const Duration(seconds: 20));
-    } on TimeoutException {
-      reason = 'timeout';
-    } catch (_) {
-      reason = 'http';
+    } catch (e) {
+      offline = MiraClient.isOffline(e);
+      reason = offline ? 'offline' : 'http';
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+    // no connection (owner 2026-11-30): kept on the phone, sent once online
+    if (offline) {
+      Funnel.shipFail('queued');
+      await app.outbox.add(OutboxItem(
+        kind: 'ship',
+        key: _requestKey!,
+        lang: app.lang,
+        lead: who,
+        created: DateTime.now(),
+        quote: quote.toJson(app.lang),
+        code: quote.row?.code ?? '',
+        displayCode: quote.row?.displayCode ?? '',
+      ));
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      nav.pop();
+      messenger.showSnackBar(SnackBar(content: Text(app.s.shipQueued), duration: const Duration(seconds: 8)));
+      return;
     }
     if (r == null || !r.ok) {
       Funnel.shipFail(reason);
@@ -583,11 +604,13 @@ class MyShipRequests extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context).s;
-    return FutureBuilder<List<SentShipRequest>>(
+    final outbox = AppScope.of(context).outbox;
+    return ListenableBuilder(listenable: outbox, builder: (context, _) => FutureBuilder<List<SentShipRequest>>(
       future: ShipHistory.load(),
       builder: (context, snap) {
         final list = snap.data ?? const <SentShipRequest>[];
-        if (list.isEmpty) return const SizedBox.shrink();
+        final waiting = outbox.items.where((i) => i.kind == 'ship').toList();
+        if (list.isEmpty && waiting.isEmpty) return const SizedBox.shrink();
         String day(DateTime d) {
           final l = d.toLocal();
           return '${l.day.toString().padLeft(2, '0')}/${l.month.toString().padLeft(2, '0')}/${l.year}';
@@ -595,6 +618,12 @@ class MyShipRequests extends StatelessWidget {
 
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           GoldHeading(s.myRequests),
+          for (final w in waiting)
+            ListTile(
+              leading: const Icon(Icons.schedule, color: AppColors.gold),
+              title: Text(s.waitingToSend),
+              subtitle: Text([if (w.displayCode.isNotEmpty) w.displayCode, day(w.created)].join(' · '), textDirection: TextDirection.ltr, textAlign: TextAlign.start),
+            ),
           for (final r in list.take(10))
             ListTile(
               leading: const Icon(Icons.local_shipping_outlined, color: AppColors.gold),
@@ -603,7 +632,7 @@ class MyShipRequests extends StatelessWidget {
             ),
         ]);
       },
-    );
+    ));
   }
 }
 

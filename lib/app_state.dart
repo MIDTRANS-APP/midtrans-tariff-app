@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/account.dart';
 import 'data/favorites.dart';
+import 'data/outbox.dart';
 import 'data/push.dart';
 import 'data/search.dart';
 import 'data/tariff_models.dart';
@@ -18,6 +19,10 @@ class AppState extends ChangeNotifier {
   final favorites = Favorites();
   final push = Push();
   final account = Account();
+
+  /// Quote requests and questions written offline, sent once online (owner 2026-11-30).
+  final outbox = Outbox();
+  AppLifecycleListener? _life;
 
   TariffData? data;
   TariffSearch? _search;
@@ -53,6 +58,17 @@ class AppState extends ChangeNotifier {
     await favorites.load();
     unawaited(push.start(lang));
     unawaited(account.start(lang));
+    outbox.idToken = () async {
+      try {
+        return await account.user?.getIdToken();
+      } catch (_) {
+        return null;
+      }
+    };
+    await outbox.load();
+    unawaited(outbox.flush());
+    // back in the app (perhaps back online): send what waits
+    _life ??= AppLifecycleListener(onResume: () => unawaited(outbox.flush()));
     try {
       _use(await repository.loadLocal());
     } catch (e) {

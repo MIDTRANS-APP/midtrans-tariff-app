@@ -90,7 +90,8 @@ class _SignInState extends State<SignInPanel> with WidgetsBindingObserver {
     try {
       await app.account.signIn(way);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(app.s.signInFailed)));
+      final offline = e is FirebaseAuthException && e.code == 'network-request-failed';
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(offline ? app.s.signInOffline : app.s.signInFailed)));
       debugPrint('sign-in: ${e is FirebaseAuthException ? e.code : e.runtimeType}');
     } finally {
       _release?.cancel();

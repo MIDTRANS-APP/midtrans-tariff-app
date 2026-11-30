@@ -42,7 +42,17 @@ class SignInGate extends StatelessWidget {
           ),
           body: acc.signedIn
               ? _Complete(guest: guest)
-              : SignInPanel(title: s.gateTitle, why: s.gateWhy, footer: guest),
+              : SignInPanel(
+                  title: s.gateTitle,
+                  why: s.gateWhy,
+                  footer: Column(children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(s.gateFirstOnline, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, height: 1.6, color: AppColors.muted)),
+                    ),
+                    ?guest,
+                  ]),
+                ),
         );
       },
     );

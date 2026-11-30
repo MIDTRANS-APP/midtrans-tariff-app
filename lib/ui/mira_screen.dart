@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../config.dart';
 import '../data/mira_client.dart';
+import '../data/outbox.dart';
 import 'home_button.dart';
 import 'account_screen.dart';
 import 'contact_card.dart';
@@ -198,9 +199,27 @@ class _MiraScreenState extends State<_MiraChat> with AutomaticKeepAliveClientMix
       setState(() => _lines.add(_Line(false, reply.answer, handoff: reply.handoffSuggested, signIn: reply.rfqPending && !_registered)));
       // a quote MIRA would have sent to the team: the visitor registers first, then it goes
       if (reply.rfqPending && !_registered) _askTeam();
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
-      setState(() => _lines.add(_Line(false, app.s.miraOffline, failed: true)));
+      // no connection (owner 2026-11-30): a registered person's question is kept and
+      // reaches the team once online, as a request in this same conversation
+      final who = _who;
+      if (MiraClient.isOffline(e) && who != null) {
+        await app.outbox.add(OutboxItem(
+          kind: 'message',
+          key: MiraClient.newRequestKey(),
+          lang: app.lang,
+          lead: who,
+          created: DateTime.now(),
+          text: code == null ? q : '$q\n(HS $code)',
+          code: code ?? '',
+          sessionId: await _client.sessionId(),
+        ));
+        if (!mounted) return;
+        setState(() => _lines.add(_Line(false, app.s.miraQueued)));
+      } else {
+        setState(() => _lines.add(_Line(false, app.s.miraOffline, failed: true)));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
       _toEnd();
@@ -266,7 +285,28 @@ class _MiraScreenState extends State<_MiraChat> with AutomaticKeepAliveClientMix
     final app = AppScope.of(context);
     setState(() => _filing = true);
     final key = MiraClient.newRequestKey();
-    final h = await _client.handoff(lead, lang: app.lang, requestKey: key);
+    final MiraHandoff? h;
+    try {
+      h = await _client.handoff(lead, lang: app.lang, requestKey: key, offlineThrows: true);
+    } on MiraOffline {
+      // no connection: the request waits on the phone and goes once online
+      await app.outbox.add(OutboxItem(
+        kind: 'message',
+        key: key,
+        lang: app.lang,
+        lead: lead,
+        created: DateTime.now(),
+        text: app.s.miraTeam,
+        sessionId: await _client.sessionId(),
+      ));
+      if (!mounted) return;
+      setState(() {
+        _filing = false;
+        _lines.add(_Line(false, app.s.miraQueued, filed: true));
+      });
+      _toEnd();
+      return;
+    }
     final number = (h?.isTest ?? false) ? null : h?.number;
     final text = app.s.requestSent(number: h?.number, online: h?.anyOnline ?? false, replyBy: h?.replyBy, emailed: number != null && lead.email.isNotEmpty);
     _mirror.note(visitor: false, text: text, meta: {

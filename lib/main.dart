@@ -25,6 +25,10 @@ void main() {
   ensureFirebase().then((ok) {
     if (ok) FirebaseFunnel.setup();
   });
+  // a request or message written offline has gone (owner 2026-11-30)
+  state.outbox.onSent = (item, number) => _messenger.currentState?.showSnackBar(
+        SnackBar(content: Text(state.s.queuedSent(item.kind == 'ship' ? (number ?? '') : null)), duration: const Duration(seconds: 6)),
+      );
   state.start();
   runApp(TariffApp(state: state));
 }
