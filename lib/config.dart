@@ -73,6 +73,10 @@ class AppConfig {
   /// The address the website gives for MIDTRANS SHIPPING AND SERVICES.
   static const contactEmail = 'info@mid-trans.com';
 
+  /// Push topics: broadcast_sy and `broadcast_sy_<lang>` (the platform's super-admin sends to them;
+  /// the GCC app uses gcc), so one app can be left out of a broadcast.
+  static const pushApp = 'sy';
+
   static const privacyUrl = 'https://www.mid-trans.com/privacy-policy/';
 
   /// Snapshot bundled in the app, refreshed from [tariffUrl] when online.

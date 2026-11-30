@@ -13,6 +13,7 @@ import 'package:midtrans_tariff/data/money.dart';
 import 'package:midtrans_tariff/data/ship_request.dart';
 import 'package:midtrans_tariff/data/tariff_models.dart';
 import 'package:midtrans_tariff/l10n.dart';
+import 'package:midtrans_tariff/data/push.dart';
 import 'package:midtrans_tariff/ui/item_screen.dart';
 import 'package:midtrans_tariff/ui/about_screen.dart';
 import 'package:midtrans_tariff/ui/contact_us.dart';
@@ -428,5 +429,12 @@ void main() {
       }
       expect(s.replyLine('online'), isNot(s.replySoon));
     }
+  });
+
+  test('push topics belong to this app only (one app can be left out of a broadcast)', () {
+    expect(Push.appTopic(), 'broadcast_sy');
+    expect(Push.langTopic('ar'), 'broadcast_sy_ar');
+    expect(Push.langTopic('en'), 'broadcast_sy_en');
+    expect(Push.legacyTopics, ['news_ar', 'news_en']);
   });
 }
