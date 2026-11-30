@@ -10,6 +10,7 @@ import 'home_button.dart';
 import 'mira_screen.dart';
 import 'news_prompt.dart';
 import 'share_card.dart';
+import 'sign_in_gate.dart';
 import 'ship_request_screen.dart';
 import 'motion.dart';
 import 'theme.dart';
@@ -57,7 +58,11 @@ class _ItemScreenState extends State<ItemScreen> {
           IconButton(
             tooltip: saved ? s.unsave : s.save,
             icon: PopSwitcher(child: Icon(saved ? Icons.star : Icons.star_border, key: ValueKey(saved), color: AppColors.gold)),
-            onPressed: () => app.favorites.toggle(row.code),
+            onPressed: () async {
+              // an iPhone guest signs in before saving (owner 2026-11-30); unsaving never asks
+              if (!saved && !await ensureAccount(context, s.accountForSave)) return;
+              app.favorites.toggle(row.code);
+            },
           ),
           IconButton(
             tooltip: s.share,

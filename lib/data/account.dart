@@ -50,6 +50,14 @@ class Profile {
 /// the account adds the profile and the tariff newsletter.
 class Account extends ChangeNotifier {
   bool available = false;
+
+  /// True once the stored sign-in is known (or Firebase could not start), so the
+  /// sign-in gate does not flash before a signed-in person's account loads.
+  bool ready = false;
+
+  /// Browsing without an account, chosen on the sign-in gate (iPhone only, see
+  /// [mustSignIn]); kept for this launch only, so the gate shows again next time.
+  bool guest = false;
   User? user;
   Profile profile = const Profile();
   String _lang = 'ar';
@@ -135,15 +143,40 @@ class Account extends ChangeNotifier {
   DocumentReference<Map<String, dynamic>> get _doc => FirebaseFirestore.instance.collection('users').doc(user!.uid);
   String _topic(String lang) => 'newsletter_$lang';
 
+  /// The account is the way into the app (owner 2026-11-30): every tariff user becomes a
+  /// MIDTRANS contact. Android and Huawei require it. On iPhone the gate has «browse
+  /// without an account», because App Store rule 5.1.1(v) refuses forced sign-in for
+  /// content that needs no account; there the account is asked for again when saving a
+  /// code, asking MIRA or requesting a shipping quote.
+  static bool get mustSignIn => kIsWeb || !Platform.isIOS;
+
+  /// The app is open only to a signed-in person with a complete profile, or a guest on
+  /// iPhone. If Firebase cannot start, nobody is locked out.
+  bool get letIn => !available || guest || (signedIn && profileComplete);
+
+  /// An iPhone guest: no account yet, so save, MIRA and quotes ask for one first.
+  bool get needsAccount => available && !signedIn;
+
+  void browseAsGuest() {
+    if (mustSignIn) return;
+    guest = true;
+    notifyListeners();
+  }
+
   Future<void> start(String lang) async {
     _lang = lang;
-    if (!await ensureFirebase()) return;
+    if (!await ensureFirebase()) {
+      ready = true;
+      notifyListeners();
+      return;
+    }
     available = true;
     _auth.authStateChanges().listen((u) async {
       user = u;
       if (_signingUp) return;
       profile = const Profile();
       if (u != null) await _loadProfile();
+      ready = true;
       notifyListeners();
     });
   }

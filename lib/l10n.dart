@@ -132,6 +132,19 @@ class S {
   String get signInWhy => _t(
       'سجّل لتحصل على نشرة البنود الجمركية: تحديثات التعرفة والبنود المعدّلة أولاً بأول، وتحفظ ملفك وإعداداتك. تُفعَّل النشرة عند التسجيل، ويمكنك إيقافها من الإعدادات.',
       'Sign in to get the tariff newsletter: tariff updates and amended codes as they come, with your profile and settings kept. The newsletter starts on when you sign up; you can turn it off in settings.');
+  // the sign-in gate at launch (owner 2026-11-30)
+  String get gateTitle => _t('أهلاً بك في التعرفة الجمركية السورية', 'Welcome to the Syrian Customs Tariff');
+  String get gateWhy => _t(
+      'سجّل دخولك لتبدأ. حساب واحد لتطبيقي التعرفة السورية والخليجية، وتصلك نشرة البنود وتحديثات التعرفة، ويمكنك طلب عرض سعر شحن من أي بند.',
+      'Sign in to start. One account for the Syrian and GCC tariff apps, with the tariff newsletter and updates, and shipping quotes from any code.');
+  String get browseAsGuest => _t('تصفّح بدون حساب', 'Browse without an account');
+  String get gateComplete => _t('أكمل بياناتك لتبدأ', 'Complete your details to start');
+  String get gateContinue => _t('ابدأ', 'Start');
+  String get accountForSave => _t(
+      'سجّل دخولك لتحفظ البنود في المفضلة.', 'Sign in to save codes to your favourites.');
+  String get accountForMira => _t(
+      'سجّل دخولك لتسأل ميرا عن البنود والشحن، ويتابع معك فريقنا على حسابك.',
+      'Sign in to ask MIRA about codes and shipping, so our team can follow up on your account.');
   String get signInSoon => _t('تسجيل الدخول غير متاح في هذه النسخة بعد.', 'Sign-in is not available in this version yet.');
   String signInWith(SignInWay w) => switch (w) {
         SignInWay.apple => _t('المتابعة مع Apple', 'Continue with Apple'),

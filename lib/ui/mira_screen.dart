@@ -12,12 +12,31 @@ import 'account_screen.dart';
 import 'contact_card.dart';
 import 'motion.dart';
 import 'ship_request_screen.dart';
+import 'sign_in_gate.dart';
 import 'theme.dart';
 
 /// MIRA drawn by the app in its own design, talking to MIRA's brain directly
 /// (owner 2026-10-28: «خذ API لميرا و اعمل انتغريت بتصميم التطبيق»).
-class MiraScreen extends StatefulWidget {
+/// MIRA for a signed-in person; an iPhone guest is asked to sign in first (owner
+/// 2026-11-30), before the chat starts and sends anything.
+class MiraScreen extends StatelessWidget {
   const MiraScreen({super.key, this.standalone = false, this.code, this.displayCode, this.question, this.askTeam = false});
+  final bool askTeam;
+  final bool standalone;
+  final String? code;
+  final String? displayCode;
+  final String? question;
+
+  @override
+  Widget build(BuildContext context) => AccountRequired(
+        standalone: standalone,
+        why: (app) => app.s.accountForMira,
+        child: _MiraChat(standalone: standalone, code: code, displayCode: displayCode, question: question, askTeam: askTeam),
+      );
+}
+
+class _MiraChat extends StatefulWidget {
+  const _MiraChat({this.standalone = false, this.code, this.displayCode, this.question, this.askTeam = false});
 
   /// Opens on the contact step (the screenshot mode's «team»).
   final bool askTeam;
@@ -33,7 +52,7 @@ class MiraScreen extends StatefulWidget {
   final String? question;
 
   @override
-  State<MiraScreen> createState() => _MiraScreenState();
+  State<_MiraChat> createState() => _MiraScreenState();
 }
 
 class _Line {
@@ -62,7 +81,7 @@ class _Line {
       caseSensitive: false);
 }
 
-class _MiraScreenState extends State<MiraScreen> with AutomaticKeepAliveClientMixin {
+class _MiraScreenState extends State<_MiraChat> with AutomaticKeepAliveClientMixin {
   final _client = MiraClient();
   late final _mirror = MiraMirror(_client);
   MiraLead? _lead;

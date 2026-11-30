@@ -9,6 +9,7 @@ import 'ui/about_screen.dart';
 import 'ui/favorites_screen.dart';
 import 'ui/mira_screen.dart';
 import 'ui/search_screen.dart';
+import 'ui/sign_in_gate.dart';
 import 'ui/theme.dart';
 
 final _messenger = GlobalKey<ScaffoldMessengerState>();
@@ -50,7 +51,7 @@ class TariffApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          home: const HomeShell(),
+          home: const SignInGate(child: HomeShell()),
         );
       }),
     );

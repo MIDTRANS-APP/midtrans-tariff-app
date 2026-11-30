@@ -25,20 +25,31 @@ class AccountScreen extends StatelessWidget {
       listenable: app.account,
       builder: (context, _) => Scaffold(
         appBar: AppBar(title: Text(app.s.myAccount), actions: const [HomeButton()]),
-        body: app.account.signedIn ? const _Profile() : const _SignIn(),
+        body: app.account.signedIn ? const ProfilePanel() : const SignInPanel(),
       ),
     );
   }
 }
 
-class _SignIn extends StatefulWidget {
-  const _SignIn();
+/// The sign-in buttons: in «حسابي», on the gate at launch, and where an iPhone guest
+/// is asked for an account.
+class SignInPanel extends StatefulWidget {
+  const SignInPanel({super.key, this.title, this.why, this.footer});
+
+  /// The heading; [S.signInTitle] when null.
+  final String? title;
+
+  /// The line under the title; [S.signInWhy] when null.
+  final String? why;
+
+  /// Shown under the privacy line (the gate's «browse without an account»).
+  final Widget? footer;
 
   @override
-  State<_SignIn> createState() => _SignInState();
+  State<SignInPanel> createState() => _SignInState();
 }
 
-class _SignInState extends State<_SignIn> with WidgetsBindingObserver {
+class _SignInState extends State<SignInPanel> with WidgetsBindingObserver {
   SignInWay? _busy;
   Timer? _release;
 
@@ -95,9 +106,9 @@ class _SignInState extends State<_SignIn> with WidgetsBindingObserver {
     return ListView(padding: const EdgeInsets.fromLTRB(20, 28, 20, 24), children: [
       const Icon(Icons.account_circle_outlined, color: AppColors.gold, size: 64),
       const SizedBox(height: 14),
-      Text(s.signInTitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+      Text(widget.title ?? s.signInTitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
-      Text(s.signInWhy, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, height: 1.7, color: AppColors.muted)),
+      Text(widget.why ?? s.signInWhy, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, height: 1.7, color: AppColors.muted)),
       const SizedBox(height: 24),
       if (!app.account.available)
         Text(s.signInSoon, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: AppColors.warn))
@@ -138,6 +149,7 @@ class _SignInState extends State<_SignIn> with WidgetsBindingObserver {
       ],
       const SizedBox(height: 16),
       Text(s.signInPrivacy, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, height: 1.6, color: AppColors.muted)),
+      if (widget.footer != null) widget.footer!,
     ]);
   }
 }
@@ -269,14 +281,14 @@ class _LinkedWaysState extends State<_LinkedWays> {
   }
 }
 
-class _Profile extends StatefulWidget {
-  const _Profile();
+class ProfilePanel extends StatefulWidget {
+  const ProfilePanel({super.key});
 
   @override
-  State<_Profile> createState() => _ProfileState();
+  State<ProfilePanel> createState() => _ProfileState();
 }
 
-class _ProfileState extends State<_Profile> {
+class _ProfileState extends State<ProfilePanel> {
   late final TextEditingController _name;
   late final TextEditingController _email;
   late final TextEditingController _phone;
