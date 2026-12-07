@@ -171,19 +171,25 @@ class Account extends ChangeNotifier {
       );
       final changed = filled.name != profile.name || filled.email != profile.email;
       profile = filled;
-      if (!snap.exists || changed) await _save();
+      // which app the account came from and which apps it uses (owner 2026-12-07)
+      final apps = snap.exists ? (snap.data()?['apps'] as List? ?? const []) : const [];
+      if (!snap.exists || changed || !apps.contains(AppConfig.pushApp)) {
+        await _save(created: !snap.exists);
+      }
     } catch (e) {
       debugPrint('account: profile not loaded: $e');
       profile = fallback;
     }
   }
 
-  Future<void> _save() => _doc.set({
+  Future<void> _save({bool created = false}) => _doc.set({
         'name': profile.name,
         'email': profile.email,
         'phone': profile.phone,
         'newsletter': profile.newsletter,
         'newsletter_lang': _lang,
+        'apps': FieldValue.arrayUnion([AppConfig.pushApp]),
+        if (created) 'signup_app': AppConfig.pushApp,
         'updated': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
