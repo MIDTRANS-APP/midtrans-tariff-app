@@ -205,7 +205,11 @@ class Account extends ChangeNotifier {
       );
       final changed = filled.name != profile.name || filled.email != profile.email;
       profile = filled;
-      if (!snap.exists || changed) await _save();
+      // which app the account came from and which apps it uses (owner 2026-12-07)
+      final apps = snap.exists ? (snap.data()?['apps'] as List? ?? const []) : const [];
+      if (!snap.exists || changed || !apps.contains(AppConfig.pushApp)) {
+        await _save(created: !snap.exists);
+      }
       await _keep();
     } catch (e) {
       // offline after the first sign-in (owner 2026-11-30): the copy kept on the phone,
@@ -244,7 +248,7 @@ class Account extends ChangeNotifier {
 
   /// Kept on the phone first, so an edit made offline is not lost; Firestore keeps
   /// its own offline copy and sends the write when the phone is back online.
-  Future<void> _save() async {
+  Future<void> _save({bool created = false}) async {
     await _keep();
     // not awaited offline: Firestore holds the write and sends it later
     await _doc.set({
@@ -253,6 +257,8 @@ class Account extends ChangeNotifier {
         'phone': profile.phone,
         'newsletter': profile.newsletter,
         'newsletter_lang': _lang,
+        'apps': FieldValue.arrayUnion([AppConfig.pushApp]),
+        if (created) 'signup_app': AppConfig.pushApp,
         'updated': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true)).timeout(const Duration(seconds: 10), onTimeout: () {});
   }

@@ -1,6 +1,6 @@
 rules_version = '2';
 // Firestore of project midtrans-syrian-tariff: one profile per signed-in person,
-// users/{uid} (name, email, phone, newsletter). Only that person can read or write it.
+// users/{uid} (name, email, phone, newsletter, apps, signup_app). Only that person can read or write it.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid} {
