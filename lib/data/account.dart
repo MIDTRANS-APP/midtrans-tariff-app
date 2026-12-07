@@ -105,7 +105,7 @@ class Account extends ChangeNotifier {
       await http
           .post(Uri.parse(AppConfig.welcomeApi),
               headers: {'Content-Type': 'application/json'},
-              body: jsonEncode({'id_token': token, 'name': profile.name}))
+              body: jsonEncode({'id_token': token, 'name': profile.name, 'app': AppConfig.pushApp}))
           .timeout(const Duration(seconds: 15));
     } catch (e) {
       debugPrint('account: welcome email: $e');
