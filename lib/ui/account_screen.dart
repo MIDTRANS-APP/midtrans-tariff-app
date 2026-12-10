@@ -210,65 +210,6 @@ class _GPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// «طرق الدخول المرتبطة»: link Apple, Google or Facebook to the same account, or unlink one
-/// while another remains (owner 2026-10-28).
-class _LinkedWays extends StatefulWidget {
-  const _LinkedWays();
-
-  @override
-  State<_LinkedWays> createState() => _LinkedWaysState();
-}
-
-class _LinkedWaysState extends State<_LinkedWays> {
-  SignInWay? _busy;
-
-  Future<void> _toggle(SignInWay w) async {
-    final app = AppScope.of(context);
-    final acc = app.account;
-    final s = app.s;
-    setState(() => _busy = w);
-    try {
-      if (acc.isLinked(w)) {
-        await acc.unlink(w);
-      } else if (await acc.link(w) && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.linkedOk(s.signInName(w)))));
-      }
-    } on FirebaseAuthException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.code == 'credential-already-in-use' || e.code == 'email-already-in-use' ? s.linkTaken : s.authError(e.code))));
-      }
-    } finally {
-      if (mounted) setState(() => _busy = null);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final acc = app.account;
-    final s = app.s;
-    return Column(children: [
-      for (final w in Account.ways)
-        ListTile(
-          leading: switch (w) {
-            SignInWay.apple => const Icon(Icons.apple, color: AppColors.text, size: 26),
-            SignInWay.google => const GoogleLogo(size: 22),
-            SignInWay.facebook => const Icon(Icons.facebook, color: Color(0xFF1877F2), size: 26),
-          },
-          title: Text(s.signInName(w)),
-          subtitle: Text(acc.isLinked(w) ? s.linkedState : s.notLinked, style: TextStyle(fontSize: 12, color: acc.isLinked(w) ? AppColors.goldText : AppColors.muted)),
-          trailing: _busy == w
-              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : acc.isLinked(w)
-                  ? (acc.linked.length > 1
-                      ? TextButton(onPressed: _busy == null ? () => _toggle(w) : null, child: Text(s.unlink, style: const TextStyle(color: AppColors.muted)))
-                      : const Icon(Icons.check_circle, color: AppColors.gold))
-                  : OutlinedButton(onPressed: _busy == null ? () => _toggle(w) : null, child: Text(s.link)),
-        ),
-    ]);
-  }
-}
-
 class _Profile extends StatefulWidget {
   const _Profile();
 
@@ -420,8 +361,8 @@ class _ProfileState extends State<_Profile> {
         ),
       ),
       if (AppConfig.shipRequests) const MyShipRequests(),
-      GoldHeading(s.linkedWays),
-      const _LinkedWays(),
+      // No linking of sign-in ways (owner 2026-12-10: Apple, Google, Facebook or email,
+      // each on its own): the «طرق الدخول المرتبطة» section is gone.
       GoldHeading(s.settings),
       SwitchListTile.adaptive(
         activeTrackColor: AppColors.gold,

@@ -48,14 +48,16 @@ class AppConfig {
 
   /// Facebook sign-in shows once its Meta app (created from the owner's Meta account) is
   /// set in Firebase › Authentication › Facebook. Google and Apple need nothing here.
-  /// GCC app: off until the Meta app also lists com.midtrans.gcctariff (iOS bundle and
-  /// Android package + key hashes); the Meta app is still the Syrian one.
-  static const facebookSignIn = false;
+  /// GCC app: on (owner 2026-12-10). The Meta app 1089754473832330 lists
+  /// com.midtrans.gcctariff as iOS bundle and Android package, with this app's Play
+  /// signing key hash (its upload key is the Syrian one, already listed).
+  static const facebookSignIn = true;
 
   /// Sign in with Apple on Android and Huawei (owner 2026-10-29: «عالج الكل»). Needs the
   /// Apple provider's OAuth code flow (team, key ID, private key) filled in Firebase.
-  /// GCC app: off until an Apple Services ID for com.midtrans.gcctariff exists.
-  static const appleSignInAndroid = false; // Meta app 1089754473832330 "Syrian Customs Tariff" (the GCC app needs its own)
+  /// GCC app: on (owner 2026-12-10): both tariff apps are one Firebase project, so
+  /// Android and Huawei use the same Apple Services ID as the Syrian app.
+  static const appleSignInAndroid = true;
 
   /// «اشحن هذه البضاعة» on code pages, saved codes and MIRA (phase 1 spec 2026-11-29).
   /// Off until MIRA's server accepts kind shipment_quote and a test request reaches the
