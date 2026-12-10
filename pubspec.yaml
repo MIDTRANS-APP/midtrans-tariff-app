@@ -76,7 +76,7 @@ flutter:
       fonts:
         - asset: assets/fonts/Cairo-Variable.ttf
 
-# App icon: the framed MIDTRANS helm-and-wings icon (owner 2026-12-10, same as all MIDTRANS apps). Regenerate: dart run flutter_launcher_icons
+# App icon: the six GCC flags around the new MIDTRANS mark (tools/make_icon.py). Regenerate: dart run flutter_launcher_icons
 flutter_launcher_icons:
   android: true
   ios: true
