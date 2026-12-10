@@ -32,7 +32,7 @@ void main() {
 
     await t.tap(find.text('التحدث مع خبير جمركي'));
     await t.pump();
-    expect(find.text('قبل أن أرسل طلبك إلى خبير جمركي من ميدترانس، أحتاج بعض بياناتك:'), findsOneWidget);
+    expect(find.text('قبل أن أرسل طلبك إلى خبير جمركي من MIDTRANS، أحتاج بعض بياناتك:'), findsOneWidget);
     expect(find.textContaining('+971'), findsNWidgets(2), reason: 'phone and WhatsApp start on the UAE code');
 
     press(t, 'متابعة');
@@ -54,7 +54,7 @@ void main() {
     final saved = (await SharedPreferences.getInstance()).getString('mira_lead')!;
     expect(saved, contains('"phone":"+971501234567"'));
     expect(saved, contains('"whatsapp":"+971559876543"'));
-    expect(find.textContaining('سيرد عليك خبير جمركي من ميدترانس بأقرب وقت.'), findsOneWidget);
+    expect(find.textContaining('سيرد عليك خبير جمركي من MIDTRANS بأقرب وقت.'), findsOneWidget);
     expect(find.text('مراسلتنا على واتساب'), findsOneWidget);
     await t.pump(const Duration(seconds: 5));
   });
@@ -68,7 +68,7 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 3));
     expect(find.text('متابعة'), findsNothing);
-    expect(find.textContaining('سيرد عليك خبير جمركي من ميدترانس بأقرب وقت.'), findsOneWidget);
+    expect(find.textContaining('سيرد عليك خبير جمركي من MIDTRANS بأقرب وقت.'), findsOneWidget);
     await t.pump(const Duration(seconds: 5));
   });
 }
