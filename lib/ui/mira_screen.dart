@@ -118,7 +118,7 @@ class _MiraScreenState extends State<_MiraChat> with AutomaticKeepAliveClientMix
   final _lines = <_Line>[];
   final _history = <MiraTurn>[];
   bool _busy = false;
-  static final _teamAsk = RegExp(r'^\s*(موظف|التحدث مع|تحدث مع|كلم|أكلم|اكلم|بدي احكي|فريق ميدترانس|خبير|talk to (a |the )?(human|team|agent|staff|expert)|agent|human|expert)', caseSensitive: false);
+  static final _teamAsk = RegExp(r'^\s*(موظف|التحدث مع|تحدث مع|كلم|أكلم|اكلم|بدي احكي|فريق ميدترانس|فريق MIDTRANS|خبير|talk to (a |the )?(human|team|agent|staff|expert)|agent|human|expert)', caseSensitive: false);
   String? _lastQuestion;
   String? _lastCode;
 

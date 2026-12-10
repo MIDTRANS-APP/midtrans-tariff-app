@@ -9,7 +9,7 @@ class S {
   String _t(String ar, String en) => this.en ? en : ar;
 
   String get appName => _t('التعرفة الجمركية السورية', 'Syrian Customs Tariff');
-  String get byMidtrans => _t('ميدترانس · MIDTRANS', 'MIDTRANS · ميدترانس');
+  String get byMidtrans => _t('MIDTRANS', 'MIDTRANS');
   String get searchTitle => _t('البحث في التعرفة', 'Search the tariff');
   String get searchIntro => _t(
       'ابحث برقم البند أو باسم البضاعة بالعربية أو الإنكليزية. يعمل بدون إنترنت.',
@@ -23,7 +23,7 @@ class S {
   String get contactTitle => _t('تواصل معنا', 'Contact us');
   String get contactLine => _t('MIDTRANS SHIPPING AND SERVICES — شحن وتخليص جمركي', 'MIDTRANS SHIPPING AND SERVICES — shipping and customs clearance');
   String get whatsapp => _t('واتساب', 'WhatsApp');
-  String get notFoundHelp => _t('لم تجد بندك؟ خبير جمركي من ميدترانس يصنّف بضاعتك.', "Can't find your code? A MIDTRANS customs expert will classify your goods.");
+  String get notFoundHelp => _t('لم تجد بندك؟ خبير جمركي من MIDTRANS يصنّف بضاعتك.', "Can't find your code? A MIDTRANS customs expert will classify your goods.");
   String get classifyMine => _t('اطلب تصنيف بضاعتي', 'Classify my goods');
   String get getApp => _t('حمّل التطبيق', 'Get the app');
   String get home => _t('الرئيسية', 'Home');
@@ -41,23 +41,23 @@ class S {
   String get unsave => _t('إزالة من المفضلة', 'Remove from saved');
   String get share => _t('مشاركة', 'Share');
   String get askMira => _t('اسأل ميرا عن هذا البند', 'Ask MIRA about this code');
-  String get requestQuote => _t('اطلب عرض سعر شحن من ميدترانس', 'Request a shipping quote from MIDTRANS');
+  String get requestQuote => _t('اطلب عرض سعر شحن من MIDTRANS', 'Request a shipping quote from MIDTRANS');
   String get noFavorites => _t('لم تحفظ أي بند بعد. اضغط النجمة في صفحة البند.', 'Nothing saved yet. Tap the star on a code page.');
   String get guidance => _t('للاسترشاد فقط. التصنيف والرسوم النهائية تؤكّدها الجمارك.', 'For guidance only. Final classification and fees are confirmed by customs.');
   String get unofficial => _t(
-      'تطبيق غير رسمي من ميدترانس، وليس تابعاً لأي جهة حكومية. مصدر الأرقام: جداول الجمارك السورية المنشورة.',
+      'تطبيق غير رسمي من MIDTRANS، وليس تابعاً لأي جهة حكومية. مصدر الأرقام: جداول الجمارك السورية المنشورة.',
       'An unofficial MIDTRANS app, not affiliated with any government body. Figures come from the published Syrian customs tables.');
   String get authority => _t('الهيئة العامة للمنافذ والجمارك', 'General Authority for Borders and Customs');
   String get dataVersion => _t('نسخة البيانات', 'Data version');
   String get checkUpdate => _t('التحقق من تحديث التعرفة', 'Check for tariff update');
-  String get updated => _t('تم تحديث التعرفة من موقع ميدترانس.', 'Tariff updated from mid-trans.com.');
+  String get updated => _t('تم تحديث التعرفة من موقع MIDTRANS.', 'Tariff updated from mid-trans.com.');
   String get upToDate => _t('لا تحديث جديد الآن.', 'No new update right now.');
   String get fromBundle => _t('نسخة مضمّنة في التطبيق', 'Copy bundled in the app');
-  String get fromCache => _t('آخر نسخة من موقع ميدترانس', 'Latest copy from mid-trans.com');
+  String get fromCache => _t('آخر نسخة من موقع MIDTRANS', 'Latest copy from mid-trans.com');
   String get miraOffline => _t('ميرا تحتاج اتصالاً بالإنترنت. البحث في التعرفة يعمل بدونه.', 'MIRA needs an internet connection. Tariff search works without it.');
-  String get miraSubtitle => _t('مساعدة ميدترانس · ذكاء اصطناعي', 'MIDTRANS assistant · AI');
+  String get miraSubtitle => _t('مساعدة MIDTRANS · ذكاء اصطناعي', 'MIDTRANS assistant · AI');
   String get miraHello => _t(
-      'أهلاً، أنا ميرا من ميدترانس. اسألني عن أي بند في التعرفة السورية، أو عن شحن بضاعتك.',
+      'أهلاً، أنا ميرا من MIDTRANS. اسألني عن أي بند في التعرفة السورية، أو عن شحن بضاعتك.',
       'Hi, I am MIRA from MIDTRANS. Ask me about any code in the Syrian tariff, or about shipping your goods.');
   String get miraHint => _t('اكتب سؤالك…', 'Type your question…');
   String get miraThinking => _t('ميرا تكتب…', 'MIRA is typing…');
@@ -68,7 +68,7 @@ class S {
 
   // The contact step and the request, in the words of MIRA's web chat (chat.midtrans.org):
   // one MIRA, one set of visitor details for every app (owner 2026-11-10).
-  String get contactIntro => _t('قبل أن أرسل طلبك إلى خبير جمركي من ميدترانس، أحتاج بعض بياناتك:',
+  String get contactIntro => _t('قبل أن أرسل طلبك إلى خبير جمركي من MIDTRANS، أحتاج بعض بياناتك:',
       'Before I send your request to a MIDTRANS customs expert, I need a few details:');
 
   // The news popup (owner 2026-11-10): the same details MIRA asks, for periodic Syrian customs news.
@@ -92,7 +92,7 @@ class S {
   String get contactNoCountry => _t('اختر البلد أولاً.', 'Please select a country.');
   String get contactBadPhone => _t('أدخل رقم هاتف صحيح.', 'Please enter a valid phone number.');
   String get contactBadEmail => _t('البريد الإلكتروني غير صحيح.', 'That email does not look right.');
-  String get contactSaved => _t('تُحفظ بياناتك على هاتفك فلا نسألك عنها مرة أخرى، وتصل إلى ميدترانس فقط.',
+  String get contactSaved => _t('تُحفظ بياناتك على هاتفك فلا نسألك عنها مرة أخرى، وتصل إلى MIDTRANS فقط.',
       'Your details stay on this phone so we do not ask again, and go to MIDTRANS only.');
   String get sending => _t('جارٍ الإرسال…', 'Sending…');
 
@@ -101,10 +101,10 @@ class S {
     final parts = <String>[];
     if (number != null) parts.add(_t('رقم طلبك \u2068$number\u2069.', 'Your request number is $number.'));
     if (online || replyBy == 'online') {
-      parts.add(_t('سيتواصل معك خبير جمركي من ميدترانس بأسرع وقت.', 'A MIDTRANS customs expert will contact you as soon as possible.'));
+      parts.add(_t('سيتواصل معك خبير جمركي من MIDTRANS بأسرع وقت.', 'A MIDTRANS customs expert will contact you as soon as possible.'));
       parts.add(_t('يوجد خبير متصل الآن.', 'An expert is online now.'));
     } else {
-      parts.add(_t('سيرد عليك خبير جمركي من ميدترانس بأقرب وقت.', 'A MIDTRANS customs expert will reply as soon as possible.'));
+      parts.add(_t('سيرد عليك خبير جمركي من MIDTRANS بأقرب وقت.', 'A MIDTRANS customs expert will reply as soon as possible.'));
     }
     parts.add(number != null
         ? _t('يمكنك أيضاً مراسلتنا على واتساب بذكر هذا الرقم.', 'You can also message us on WhatsApp with this number.')
@@ -229,33 +229,33 @@ class S {
   String get delete => _t('حذف', 'Delete');
   String get ratesAskTitle => _t('أسعار شحن استرشادية', 'Guide freight prices');
   String get ratesAsk => _t(
-      'هل تريد أن يظهر لك شريط بأسعار شحن الحاويات الاسترشادية من ميدترانس؟ يمكنك تغيير ذلك من الإعدادات.',
+      'هل تريد أن يظهر لك شريط بأسعار شحن الحاويات الاسترشادية من MIDTRANS؟ يمكنك تغيير ذلك من الإعدادات.',
       'Would you like a strip of MIDTRANS guide container freight prices? You can change this in settings.');
   String get ratesYes => _t('نعم، أظهرها', 'Yes, show them');
   String get ratesSwitch => _t('شريط أسعار الشحن', 'Freight prices strip');
-  String get ratesSwitchHint => _t('أسعار استرشادية لشحن الحاويات من ميدترانس', 'MIDTRANS guide container freight prices');
+  String get ratesSwitchHint => _t('أسعار استرشادية لشحن الحاويات من MIDTRANS', 'MIDTRANS guide container freight prices');
   String get ratesLabel => _t('أسعار الشحن', 'Freight');
   String rateQuestion(String container, String from, String to) => _t(
       'أريد عرض سعر شحن حاوية $container من $from إلى $to',
       'I would like a quote to ship a $container container from $from to $to');
   List<String> get miraCountries => en ? const ['Syria'] : const ['سوريا'];
   String gulfAnswer(String url) => _t(
-      'هذا التطبيق مخصص للتعرفة الجمركية السورية. التعرفة الجمركية الخليجية الموحّدة موجودة على موقع ميدترانس: $url',
+      'هذا التطبيق مخصص للتعرفة الجمركية السورية. التعرفة الجمركية الخليجية الموحّدة موجودة على موقع MIDTRANS: $url',
       'This app covers the Syrian customs tariff. The unified GCC customs tariff is on the MIDTRANS website: $url');
   String askAboutCode(String code) => _t('ما رسوم البند $code في سوريا؟', 'What are the fees for code $code in Syria?');
   String get retry => _t('إعادة المحاولة', 'Retry');
   String get language => _t('English', 'العربية');
   String get privacy => _t('سياسة الخصوصية', 'Privacy policy');
-  String get webPage => _t('صفحة التعرفة على موقع ميدترانس', 'Tariff page on mid-trans.com');
+  String get webPage => _t('صفحة التعرفة على موقع MIDTRANS', 'Tariff page on mid-trans.com');
   String get loading => _t('جارٍ تحميل التعرفة…', 'Loading the tariff…');
   String get ad => _t('إعلان', 'Ad');
   String get pushTitle => _t('إشعارات التحديثات والعروض', 'Updates and offers');
   String get pushAsk => _t(
-      'هل تريد إشعاراً عند تحديث التعرفة، وعروض ميدترانس للشحن؟ يمكنك إيقافها في أي وقت من «عن التطبيق».',
+      'هل تريد إشعاراً عند تحديث التعرفة، وعروض MIDTRANS للشحن؟ يمكنك إيقافها في أي وقت من «عن التطبيق».',
       'Get a notification when the tariff is updated, and MIDTRANS shipping offers? You can turn it off any time in About.');
   String get pushYes => _t('نعم', 'Yes');
   String get pushNo => _t('لا شكراً', 'No thanks');
-  String get pushSwitchHint => _t('تحديثات التعرفة وعروض ميدترانس', 'Tariff updates and MIDTRANS offers');
+  String get pushSwitchHint => _t('تحديثات التعرفة وعروض MIDTRANS', 'Tariff updates and MIDTRANS offers');
   String get pushDenied => _t('الإشعارات متوقفة في إعدادات الهاتف. فعّلها من الإعدادات ثم أعد المحاولة.',
       'Notifications are off in the phone settings. Turn them on there and try again.');
   // «اشحن هذه البضاعة» (phase 1 spec 2026-11-29). No AI wording, the company name exact.
