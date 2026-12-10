@@ -61,9 +61,9 @@ for i in range(6):                           # gold spokes between the flags
 d.ellipse([C - R, C - R, C + R, C + R], outline=gold, width=16)
 r2 = R2
 d.ellipse([C - r2, C - r2, C + r2, C + r2], fill=(10, 28, 46, 255), outline=gold, width=12)
-fg = Image.open('assets/branding/icon-foreground.png').convert('RGBA')
+fg = Image.open('assets/branding/midtrans-symbol.png').convert('RGBA')  # new MIDTRANS mark (owner 2026-12-10)
 bbox = fg.getbbox(); mark = fg.crop(bbox)
-k = (2 * r2 * 0.74) / max(mark.size); mark = mark.resize((round(mark.width * k), round(mark.height * k)), Image.LANCZOS)
+k = (2 * r2 * 0.82) / max(mark.size); mark = mark.resize((round(mark.width * k), round(mark.height * k)), Image.LANCZOS)
 base.alpha_composite(mark, (C - mark.width // 2, C - mark.height // 2))
 
 icon = base.convert('RGB')
