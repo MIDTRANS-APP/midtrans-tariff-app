@@ -2,6 +2,12 @@
 /// published file is the single source of truth (owner ruling 2026-09-15), and the
 /// app only bundles a snapshot of it so it works offline from the first launch.
 class AppConfig {
+  /// Google sign-in on Android (owner 2026-12-11): the Firebase project's Web client
+  /// ID, which Google's own Android sign-in needs to hand back a Firebase ID token.
+  /// It is a public identifier, not a secret.
+  static const googleWebClientId =
+      '681262761995-ngavk8ftalutcqi5lv01iv0harfois61.apps.googleusercontent.com';
+
   /// The thank-you email to a new account, sent by the MIDTRANS platform (V2).
   static const welcomeApi = 'https://app.midtrans.net/api/v2/public/tariff-app/welcome';
 
