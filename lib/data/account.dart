@@ -9,6 +9,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -306,13 +307,49 @@ class Account extends ChangeNotifier {
     return FacebookAuthProvider.credential(res.accessToken!.tokenString);
   }
 
+  static bool _googleReady = false;
+
+  /// Android: Google's own sign-in on the phone, with no browser (owner 2026-12-11).
+  /// The browser way opened Chrome and, on some phones, came back with «missing initial
+  /// state» and no sign-in. Null when the person closed it. Throws when the phone cannot
+  /// do it (no Google Play services, as on Huawei): the caller then uses the browser.
+  Future<AuthCredential?> _googleCredential() async {
+    final g = GoogleSignIn.instance;
+    if (!_googleReady) {
+      await g.initialize(serverClientId: AppConfig.googleWebClientId);
+      _googleReady = true;
+    }
+    try {
+      final acc = await g.authenticate(scopeHint: const ['email', 'profile']);
+      final idToken = acc.authentication.idToken;
+      if (idToken == null) throw StateError('Google gave no ID token');
+      return GoogleAuthProvider.credential(idToken: idToken);
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      rethrow;
+    }
+  }
+
   Future<bool> signIn(SignInWay way) async {
     try {
-      final UserCredential cred;
+      UserCredential? cred;
       if (way == SignInWay.facebook) {
         final c = await _facebookCredential();
         if (c == null) return false;
         cred = await _auth.signInWithCredential(c);
+      } else if (way == SignInWay.google && !kIsWeb && Platform.isAndroid) {
+        AuthCredential? c;
+        var onPhone = true;
+        try {
+          c = await _googleCredential();
+        } catch (e) {
+          debugPrint('Google sign-in on the phone failed, using the browser: $e');
+          onPhone = false;
+        }
+        if (onPhone && c == null) return false;
+        cred = c != null
+            ? await _auth.signInWithCredential(c)
+            : await _auth.signInWithProvider(_provider(way));
       } else {
         cred = await _auth.signInWithProvider(_provider(way));
       }
@@ -447,6 +484,8 @@ class Account extends ChangeNotifier {
     if (profile.newsletter) unawaited(_topics(false));
     await (await SharedPreferences.getInstance()).remove(_keptKey);
     await _auth.signOut();
+    // so the next Google sign-in on Android asks which account again
+    if (_googleReady) unawaited(GoogleSignIn.instance.signOut().catchError((_) {}));
   }
 
   /// Deletes the profile and the account (Apple and Google store rules). Firebase may ask
