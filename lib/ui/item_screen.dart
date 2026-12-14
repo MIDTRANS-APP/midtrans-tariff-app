@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../ads/ad_slot.dart';
 import '../app_state.dart';
@@ -9,6 +10,7 @@ import '../data/fee_text.dart';
 import '../data/funnel.dart';
 import '../data/search.dart' show asciiDigits;
 import '../data/tariff_models.dart';
+import '../data/vat.dart';
 import 'home_button.dart';
 import 'mira_screen.dart';
 import 'news_prompt.dart';
@@ -265,6 +267,81 @@ class _DutyCalculatorState extends State<_DutyCalculator> {
           ),
         ),
       ),
+      if (typed != null && duty != null) _CostTable(customsValue: typed, duty: duty),
     ]);
   }
 }
+
+/// The full cost in each of the six states: customs value + duty + VAT at the state's
+/// standard rate (owner 2026-12-14). Each rate links to the official page it came from.
+class _CostTable extends StatelessWidget {
+  const _CostTable({required this.customsValue, required this.duty});
+  final double customsValue;
+  final double duty;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final lang = app.lang;
+    final money = _DutyCalculatorState.money;
+    const head = TextStyle(fontSize: 12, color: AppColors.muted);
+    const num = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
+    Widget cell(String text, {TextStyle style = num, TextAlign align = TextAlign.end}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+          child: Text(text, textAlign: align, style: style),
+        );
+    Widget link(String label, String url) => InkWell(
+          onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(label, style: const TextStyle(fontSize: 12, color: AppColors.goldText, decoration: TextDecoration.underline, decorationColor: AppColors.goldText)),
+          ),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      GoldHeading(s.costTitle),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Table(
+                columnWidths: const {0: FlexColumnWidth(1.25), 1: FlexColumnWidth(1.25), 2: FlexColumnWidth(1.1)},
+                border: const TableBorder(horizontalInside: BorderSide(color: AppColors.line)),
+                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                children: [
+                  TableRow(children: [
+                    cell(s.costState, style: head, align: TextAlign.start),
+                    cell(s.costVat, style: head),
+                    cell(s.costTotal, style: head),
+                  ]),
+                  for (final st in GccVat.all)
+                    () {
+                      final c = landedCost(customsValue, duty, st);
+                      final p = st.percent;
+                      return TableRow(children: [
+                        cell(st.name(lang), style: const TextStyle(fontSize: 14), align: TextAlign.start),
+                        cell(p == null ? s.noVat : '\u2066${money(c.vat!)} (${p.toStringAsFixed(0)}%)\u2069',
+                            style: TextStyle(fontSize: 13, color: p == null ? AppColors.muted : AppColors.text)),
+                        cell('\u2066${money(c.total)}\u2069', style: num.copyWith(color: AppColors.goldText)),
+                      ]);
+                    }(),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(s.costNote, style: const TextStyle(fontSize: 12, height: 1.6, color: AppColors.muted)),
+              const SizedBox(height: 10),
+              Text(s.costSources(GccVat.checkedOn), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              Wrap(spacing: 14, children: [
+                for (final st in GccVat.all) link(st.name(lang), st.source),
+                link(s.vatBaseRule, GccVat.baseSource),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+

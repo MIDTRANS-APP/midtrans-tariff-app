@@ -222,15 +222,26 @@ class S {
       'هذا التطبيق مخصص للتعرفة الجمركية الخليجية الموحّدة. للتعرفة السورية حمّل تطبيق MIDTRANS للتعرفة الجمركية السورية: $app\nأو افتح صفحتها: $page',
       'This app covers the unified GCC customs tariff. For the Syrian tariff, get the MIDTRANS Syrian Customs Tariff app: $app\nor open its page: $page');
   String askAboutCode(String code) => _t('ما الرسم الجمركي للبند $code في التعرفة الخليجية؟', 'What is the GCC customs duty for code $code?');
-  String get calcTitle => _t('احسب الرسم بالدولار', 'Work out the duty in USD');
+  String get calcTitle => _t('احسب الرسم والتكلفة بالدولار', 'Work out the duty and cost in USD');
   String get calcLabel => _t('القيمة الجمركية (CIF) بالدولار', 'Customs value (CIF) in USD');
   String get calcHint => _t('مثال: 10000', 'e.g. 10000');
   // \u2066…\u2069 keeps «5%» left-to-right inside the Arabic sentence
   String calcResult(String duty, String pct) =>
       _t('الرسم الجمركي التقريبي: $duty دولار (\u2066$pct\u2069)', 'Approximate customs duty: $duty USD ($pct)');
   String get calcNote => _t(
-      'تقدير للاسترشاد: لا يشمل ضريبة القيمة المضافة أو الضريبة الانتقائية أو رسوم الخدمات في دولة الوصول.',
-      'An estimate for guidance: it leaves out VAT, excise tax and service charges in the destination state.');
+      'تقدير للاسترشاد: لا يشمل الضريبة الانتقائية (إن وُجدت) ولا رسوم الخدمات في دولة الوصول.',
+      'An estimate for guidance: it leaves out excise tax (where due) and service charges in the destination state.');
+  // Full cost per GCC state (owner 2026-12-14)
+  String get costTitle => _t('التكلفة في كل دولة (دولار)', 'Cost in each state (USD)');
+  String get costState => _t('الدولة', 'State');
+  String get costVat => _t('ضريبة القيمة المضافة', 'VAT');
+  String get costTotal => _t('الإجمالي', 'Total');
+  String get noVat => _t('لا توجد', 'None');
+  String get costNote => _t(
+      'الإجمالي = القيمة الجمركية + الرسم الجمركي + ضريبة القيمة المضافة. الضريبة بالنسبة الأساسية، وتُحسب على القيمة الجمركية مضافاً إليها الرسم الجمركي (المادة 28 من الاتفاقية الموحدة لضريبة القيمة المضافة). بعض السلع معفاة أو بنسبة صفر.',
+      'Total = customs value + customs duty + VAT. VAT is the standard rate, charged on the customs value plus the duty (Article 28, Unified GCC VAT Agreement). Some goods are zero-rated or exempt.');
+  String costSources(String date) => _t('المصادر الرسمية (تحقّقنا منها في \u2066$date\u2069):', 'Official sources (checked on $date):');
+  String get vatBaseRule => _t('قاعدة احتساب الضريبة على الاستيراد', 'VAT base on imports');
   String heading(String h) => _t('البند $h', 'Heading $h');
   String get retry => _t('إعادة المحاولة', 'Retry');
   String get language => _t('English', 'العربية');

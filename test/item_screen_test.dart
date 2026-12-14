@@ -33,10 +33,24 @@ void main() {
     await open(t, r.code);
     expect(find.text(r.displayCode), findsOneWidget);
     expect(find.text('5%'), findsWidgets);
-    expect(find.text('احسب الرسم بالدولار'), findsOneWidget);
+    expect(find.text('احسب الرسم والتكلفة بالدولار'), findsOneWidget);
     await t.enterText(find.byType(TextField), '12,500');
     await t.pump();
     expect(find.text('الرسم الجمركي التقريبي: 625 دولار (\u20665%\u2069)'), findsOneWidget);
+    // full cost per state: 12,500 + 625 duty, VAT on 13,125 (owner 2026-12-14)
+    expect(find.text('التكلفة في كل دولة (دولار)'), findsOneWidget);
+    expect(find.text('\u20661,968.75 (15%)\u2069'), findsOneWidget); // Saudi Arabia
+    expect(find.text('\u206615,093.75\u2069'), findsOneWidget);
+    expect(find.text('\u20661,312.50 (10%)\u2069'), findsOneWidget); // Bahrain
+    expect(find.text('\u2066656.25 (5%)\u2069'), findsNWidgets(2)); // UAE, Oman
+    expect(find.text('لا توجد'), findsNWidgets(2)); // Qatar, Kuwait
+    expect(find.text('\u206613,125\u2069'), findsNWidgets(2));
+  });
+
+  testWidgets('no cost table before a value is typed', (t) async {
+    final r = data.rows.firstWhere((x) => x.dutyPercent == 5 && x.importStatus == 'value');
+    await open(t, r.code);
+    expect(find.text('التكلفة في كل دولة (دولار)'), findsNothing);
   });
 
   testWidgets('prohibited line has no calculator', (t) async {
