@@ -150,6 +150,7 @@ class S {
         'google.com' => 'Google',
         'apple.com' => 'Apple',
         'facebook.com' => 'Facebook',
+        'password' => _t('البريد الإلكتروني', 'Email'),
         _ => id,
       };
   String get profile => _t('الملف الشخصي', 'Profile');

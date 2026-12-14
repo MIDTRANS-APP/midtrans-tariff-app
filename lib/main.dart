@@ -47,6 +47,7 @@ class TariffApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           scaffoldMessengerKey: _messenger,
           theme: buildTheme(),
+          builder: (context, child) => BottomSafe(child: child!),
           locale: Locale(app.lang),
           supportedLocales: const [Locale('ar'), Locale('en')],
           localizationsDelegates: const [

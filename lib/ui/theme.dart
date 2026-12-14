@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Palette: deep Gulf navy, gold markers, silver titles, MIDTRANS blue for the
@@ -64,3 +65,20 @@ ThemeData buildTheme() {
 
 /// Code style: tabular digits, read left to right even in Arabic.
 const codeStyle = TextStyle(fontFamily: 'Cairo', fontFeatures: [FontFeature.tabularFigures()], fontWeight: FontWeight.w700, color: AppColors.goldText, letterSpacing: 0.5);
+
+/// Android 15+ draws the app under the phone's own navigation bar (edge to edge), so the
+/// last rows of a page ended up behind it (owner 2026-12-13, «حسابي»). Every page now
+/// ends above that bar, on a strip in the bar colour. iPhone keeps its usual layout.
+class BottomSafe extends StatelessWidget {
+  const BottomSafe({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return child;
+    return ColoredBox(
+      color: AppColors.bar,
+      child: SafeArea(top: false, left: false, right: false, child: child),
+    );
+  }
+}
