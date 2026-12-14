@@ -403,6 +403,22 @@ class Account extends ChangeNotifier {
         final c = await _facebookCredential();
         if (c == null) return false;
         await u.linkWithCredential(c);
+      } else if (way == SignInWay.google && !kIsWeb && Platform.isAndroid) {
+        // the phone's Google accounts, as for sign-in; the browser only without Google Play
+        AuthCredential? c;
+        var onPhone = true;
+        try {
+          c = await _googleCredential();
+        } catch (e) {
+          debugPrint('Google link on the phone failed, using the browser: $e');
+          onPhone = false;
+        }
+        if (onPhone && c == null) return false;
+        if (c != null) {
+          await u.linkWithCredential(c);
+        } else {
+          await u.linkWithProvider(_provider(way));
+        }
       } else {
         await u.linkWithProvider(_provider(way));
       }

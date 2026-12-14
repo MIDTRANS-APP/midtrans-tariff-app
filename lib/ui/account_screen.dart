@@ -310,8 +310,9 @@ class _ProfileState extends State<ProfilePanel> {
     final acc = app.account;
     final photo = acc.user?.photoURL;
     InputDecoration field(String label, IconData icon) => InputDecoration(labelText: label, prefixIcon: Icon(icon, color: AppColors.gold));
-    return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-      Padding(
+    // The name and photo stay under the top bar while the page scrolls (owner 2026-12-13:
+    // the photo slid away under the bar).
+    final header = Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
         child: Row(children: [
           CircleAvatar(
@@ -338,7 +339,12 @@ class _ProfileState extends State<ProfilePanel> {
             ]),
           ),
         ]),
-      ),
+      );
+    return Column(children: [
+      header,
+      const Divider(height: 1, color: AppColors.line),
+      Expanded(
+        child: ListView(padding: const EdgeInsets.only(top: 4, bottom: 24), children: [
       if (!acc.profileComplete)
         Container(
           margin: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -374,8 +380,9 @@ class _ProfileState extends State<ProfilePanel> {
         ),
       ),
       if (AppConfig.shipRequests) const MyShipRequests(),
-      // No linking of sign-in ways (owner 2026-12-10: Apple, Google, Facebook or email,
-      // each on its own): the «طرق الدخول المرتبطة» section is gone.
+      // Link the other sign-in ways to this same account (owner 2026-12-13, again).
+      GoldHeading(s.linkedWays),
+      const _LinkedWays(),
       GoldHeading(s.settings),
       SwitchListTile.adaptive(
         activeTrackColor: AppColors.gold,
@@ -412,6 +419,72 @@ class _ProfileState extends State<ProfilePanel> {
       const Divider(color: AppColors.line),
       ListTile(leading: const Icon(Icons.logout, color: AppColors.gold), title: Text(s.signOut), onTap: acc.signOut),
       ListTile(leading: const Icon(Icons.delete_outline, color: AppColors.warn), title: Text(s.deleteAccount, style: const TextStyle(color: AppColors.warn)), onTap: _delete),
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// «طرق الدخول المرتبطة»: link Apple, Google or Facebook to the same account, or unlink one
+/// while another way in remains (owner 2026-10-28; back 2026-12-13).
+class _LinkedWays extends StatefulWidget {
+  const _LinkedWays();
+
+  @override
+  State<_LinkedWays> createState() => _LinkedWaysState();
+}
+
+class _LinkedWaysState extends State<_LinkedWays> {
+  SignInWay? _busy;
+
+  Future<void> _toggle(SignInWay w) async {
+    final app = AppScope.of(context);
+    final acc = app.account;
+    final s = app.s;
+    setState(() => _busy = w);
+    try {
+      if (acc.isLinked(w)) {
+        await acc.unlink(w);
+      } else if (await acc.link(w) && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.linkedOk(s.signInName(w)))));
+      }
+    } on FirebaseAuthException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(e.code == 'credential-already-in-use' || e.code == 'email-already-in-use' ? s.linkTaken : s.authError(e.code))));
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.signInFailed)));
+      debugPrint('link: $e');
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final acc = app.account;
+    final s = app.s;
+    return Column(children: [
+      for (final w in Account.ways)
+        ListTile(
+          leading: switch (w) {
+            SignInWay.apple => const Icon(Icons.apple, color: AppColors.text, size: 26),
+            SignInWay.google => const GoogleLogo(size: 22),
+            SignInWay.facebook => const Icon(Icons.facebook, color: Color(0xFF1877F2), size: 26),
+          },
+          title: Text(s.signInName(w)),
+          subtitle: Text(acc.isLinked(w) ? s.linkedState : s.notLinked,
+              style: TextStyle(fontSize: 12, color: acc.isLinked(w) ? AppColors.goldText : AppColors.muted)),
+          trailing: _busy == w
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : acc.isLinked(w)
+                  ? (acc.linked.length > 1
+                      ? TextButton(onPressed: _busy == null ? () => _toggle(w) : null, child: Text(s.unlink, style: const TextStyle(color: AppColors.muted)))
+                      : const Icon(Icons.check_circle, color: AppColors.gold))
+                  : OutlinedButton(onPressed: _busy == null ? () => _toggle(w) : null, child: Text(s.link)),
+        ),
     ]);
   }
 }
