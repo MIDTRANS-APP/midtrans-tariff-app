@@ -20,10 +20,10 @@ class _AboutScreenState extends State<AboutScreen> {
 
   Future<void> _check(AppState app) async {
     setState(() => _checking = true);
-    final updated = await app.checkForUpdate();
+    final result = await app.checkForUpdate();
     if (!mounted) return;
     setState(() => _checking = false);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(updated ? app.s.updated : app.s.upToDate)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(switch (result) { 'updated' => app.s.updated, 'failed' => app.s.checkFailed, _ => app.s.upToDate })));
   }
 
   @override

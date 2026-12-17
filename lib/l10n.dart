@@ -55,6 +55,7 @@ class S {
   String get dataVersion => _t('نسخة البيانات', 'Data version');
   String get checkUpdate => _t('التحقق من تحديث التعرفة', 'Check for tariff update');
   String get updated => _t('تم تحديث التعرفة من موقع MIDTRANS.', 'Tariff updated from mid-trans.com.');
+  String get checkFailed => _t('تعذّر الاتصال بموقع MIDTRANS للتحقق. حاول لاحقاً.', 'Could not reach mid-trans.com to check. Try again later.');
   String get upToDate => _t('لا تحديث جديد الآن.', 'No new update right now.');
   String get fromBundle => _t('نسخة مضمّنة في التطبيق', 'Copy bundled in the app');
   String get fromCache => _t('آخر نسخة من موقع MIDTRANS', 'Latest copy from mid-trans.com');

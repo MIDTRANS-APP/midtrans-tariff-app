@@ -104,4 +104,8 @@ class AppConfig {
 
   /// A download with fewer lines than this is treated as damaged (the tariff has about 13,400).
   static const minTariffRows = 12000;
+
+  /// Review date of the snapshot in [bundledTariffAsset] (test/tariff_test.dart checks it).
+  /// A saved copy older than this is set aside for the snapshot after an app update.
+  static const bundledReviewedOn = '2026-09-23';
 }

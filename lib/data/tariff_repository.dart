@@ -44,17 +44,26 @@ class TariffRepository {
     }
   }
 
+  /// True when the last [refresh] could not reach the website or got a bad file
+  /// (so «no update» is not claimed when nothing was checked).
+  bool lastCheckFailed = false;
+
   Future<TariffData> loadLocal() async {
     if (identical(HsContext.current, HsContext.empty)) await loadContext();
     try {
       final f = await _cachePath();
       if (await f.exists()) {
         final data = await compute(_parse, (await f.readAsString(), 'cache'));
-        if (data.rows.isNotEmpty) return data;
+        // a copy older than the snapshot shipped in this build gives way to the snapshot
+        if (data.rows.isNotEmpty && data.reviewedOn.compareTo(AppConfig.bundledReviewedOn) >= 0) return data;
       }
     } catch (_) {
       // a damaged cache falls back to the bundled snapshot
     }
+    // no usable saved copy: forget its ETag, or the website would answer 304 and never resend the file
+    try {
+      (await SharedPreferences.getInstance()).remove(_etagKey);
+    } catch (_) {}
     final bytes = await rootBundle.load(AppConfig.bundledTariffAsset);
     // pure-Dart gunzip: same result on every platform (dart:io's zlib is native-only)
     final text = utf8.decode(GZipDecoder().decodeBytes(bytes.buffer.asUint8List()));
@@ -67,21 +76,34 @@ class TariffRepository {
     final prefs = await SharedPreferences.getInstance();
     final last = DateTime.tryParse(prefs.getString(_checkedKey) ?? '');
     if (!force && last != null && DateTime.now().difference(last) < AppConfig.refreshEvery) return null;
+    lastCheckFailed = false;
     try {
       final etag = prefs.getString(_etagKey);
       final res = await _client
           .get(Uri.parse(AppConfig.tariffUrl), headers: {'If-None-Match': ?etag})
           .timeout(const Duration(seconds: 20));
       await prefs.setString(_checkedKey, DateTime.now().toIso8601String());
-      if (res.statusCode == 304 || res.statusCode != 200) return null;
+      if (res.statusCode == 304) return null;
+      if (res.statusCode != 200) {
+        lastCheckFailed = true;
+        return null;
+      }
       final text = utf8.decode(res.bodyBytes);
       final data = await compute(_parse, (text, 'network'));
-      if (!looksComplete(data)) return null; // never replace a good copy with a damaged one
-      await (await _cachePath()).writeAsString(text, flush: true);
+      if (!looksComplete(data)) {
+        lastCheckFailed = true;
+        return null; // never replace a good copy with a damaged one
+      }
+      // write then rename: an app closed mid-write never leaves a half file as the cache
+      final dest = await _cachePath();
+      final tmp = File('${dest.path}.tmp');
+      await tmp.writeAsString(text, flush: true);
+      await tmp.rename(dest.path);
       final newTag = res.headers['etag'];
       if (newTag != null) await prefs.setString(_etagKey, newTag);
       return data;
     } catch (_) {
+      lastCheckFailed = true;
       return null;
     }
   }
