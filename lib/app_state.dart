@@ -71,11 +71,12 @@ class AppState extends ChangeNotifier {
   }
 
   /// Forced check from the About screen. True when a newer file was loaded.
-  Future<bool> checkForUpdate() async {
+  /// Forced check from the About screen: 'updated', 'current' or 'failed' (offline, server error, bad file).
+  Future<String> checkForUpdate() async {
     final fresh = await repository.refresh(force: true);
-    if (fresh == null) return false;
+    if (fresh == null) return repository.lastCheckFailed ? 'failed' : 'current';
     _use(fresh);
-    return true;
+    return 'updated';
   }
 
   @visibleForTesting

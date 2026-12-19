@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:midtrans_gcc_tariff/config.dart';
 import 'package:midtrans_gcc_tariff/data/fee_text.dart';
 import 'package:midtrans_gcc_tariff/data/search.dart';
 import 'package:midtrans_gcc_tariff/data/tariff_models.dart';
@@ -84,5 +85,9 @@ void main() {
       feeSummary(r, 'en');
       statusNotes(r, 'en');
     }
+  });
+
+  test('bundled snapshot date matches AppConfig.bundledReviewedOn', () {
+    expect(data.reviewedOn, AppConfig.bundledReviewedOn);
   });
 }
